@@ -68,4 +68,35 @@ sec[0,59],
         end
     end)
 ```
+* `Path.Exist(path)` 判断一个路径是否存在
+* `Path.CreateDirectory(path)` 如果目录不存在，创建完整的目录
+* `Path.GetDirectory(filepath)` 根据文件路径，获取路径
+* `Path.GetExtension(filepath)` 获取文件的扩展名
+* `Path.GetName(filepath)` 根据文件路径，获取文件名
+* `Path.GetNameWithoutExtension(filepath)` 同上，获取不带扩展名的文件名
+* `Path.GetCurrentDir()`获取当前工作目录
+
+# message
+用于服务间数据传递的C++ Class
+* `sender()` 获取消息的发送者。如果是 OnNetwork 回掉收到的消息，则 sender是 客户端的session ID。其他情况sender 都是service ID。
+* `rpc()` 用于请求回掉模式，如果收到message的 rpc 不为0 ，则应该把 rpc 值回应给发送者
+* `receiver()` 消息的接收者，一般情况下等于接收到消息的 服务的 ID
+* `type()` 消息类型，详见 message_type
+* `userctx()` 消息附加的用户自定义数据(lua string类型)。消息数据是单独存储的，方便广播同一份消息数据，减少消息的复制。
+* `bytes()` 消息数据(lua string类型)。
+
+# message_type
+消息类型，用来区分不同的消息，枚举类型
+* `unknown` 为止类型，这种类型的消息将不会被发送，发送消息前 要是设置好消息的类型
+* `service_send` 一个服务向另一个服务发送的消息
+* `service_response` 请求回掉消息
+* `service_client` 发送给客户端的消息
+* `network_connect` 网络连接，这种消息格式是固定的"ip:port"
+* `network_recv` 网络数据
+* `network_close` 网络断开
+* `network_error` 网络错误
+* `network_logic_error` 网络逻辑错误
+* `system_service_crash` 服务crash
+* `system_network_report` 网络层报告的数据
+
 
