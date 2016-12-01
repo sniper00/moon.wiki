@@ -15,9 +15,9 @@ sec[0,59],
 
 # Timer
 计时器，每个Lua 服务都带有一个计时器的实例 Timer
-* `Timer.ExpiredOnce(duration,callback) `失效一次的计时器, duration 计时器间隔(ms)， callback 计时器回掉
-`--example 一秒后超时的计时器`
-`Timer.ExpireOnce(1000, function()`
-    `print("timer expired" `
-`end)`
+    Timer.ExpiredOnce(duration,callback)失效一次的计时器, duration 计时器间隔(ms)， callback 计时器回掉
+    example 一秒后超时的计时器
+    Timer.ExpireOnce(1000, function()
+        print("timer expired"
+    end)
 
