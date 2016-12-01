@@ -47,3 +47,25 @@ sec[0,59],
 * `Timer.StopAllTimer()` 暂停所有计时器
 * `Timer.StartAllTimer()` 启动所有计时器
 
+# Util 
+辅助库，包含一些通用函数
+* `Util.HashString(str)` hash一个字符串，采用std::hash实现**返回值 size_t类型 和系统位数相关**
+* `Util.Sleep(ms)` 线程sleep函数，采用std::thread库实现， 一般只用作调试使用，会阻塞 改服务所在的线程
+
+# Path
+跨平台的路径操作
+* `TraverseFolder(path,pathDepth,callback)` 根据深度遍历一个目录。path 路径。pathDepth 路径深度，设置遍历子目录的深度（0 path同级目录）。callback 回掉。 no return。
+```lua
+--example 遍历D:/Test目录
+    local timerID = 0
+    Path.TraverseFolder("D:/Test",0,function (filepath,filetype)
+        --filepath 完整的路径/文件
+        --filetype 0目录，1 文件
+        if filetype == 1 then
+            print("File:"..filepath)
+        else
+            print("Path:"..filepath)
+        end
+    end)
+```
+
