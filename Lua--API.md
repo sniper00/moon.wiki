@@ -38,9 +38,9 @@
     end)
 ```
 
- - `Timer.StopAllTimer()` 暂停所有计时器
+ - `Timer:StopAllTimer()` 暂停所有计时器
 
- - `Timer.StartAllTimer()` 启动所有计时器
+ - `Timer:StartAllTimer()` 启动所有计时器
 
 # Util 
 辅助库，包含一些通用函数
