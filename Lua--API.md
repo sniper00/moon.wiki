@@ -12,3 +12,4 @@ day[1,31]
 hour[0,23]
 min[0,59]
 sec[0,59]
+`Time.GetMillsecond`
