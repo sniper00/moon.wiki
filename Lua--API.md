@@ -6,7 +6,7 @@
  - `Time.MakeTime(year,month,day,hour,min,sec)`将时间转换为自1970年1月1日以来持续时间的秒数,等同 C API mktime。参数year [1900,-),month [1,12],day[1,31],hour[0,23],min[0,59],sec[0,59],
 
 # Timer
-一个转盘式计时器的实现**每个lua service 都带有一个计时器实例 Timer, 可以直接使用**
+一个转盘式计时器的实现**每个lua service 已经带有一个计时器实例 Timer, 可以直接使用**
 
  - `Timer:ExpiredOnce(duration,callback)`失效一次的计时器, duration 计时器间隔(ms)， callback 计时器回掉, return TimerID
 ```lua
@@ -46,7 +46,7 @@
 辅助库，包含一些通用函数
 
  - `Util.HashString(str)` hash一个字符串，采用std::hash实现**返回值 size_t类型 和系统位数相关**
- - `Util.Sleep(ms)` 线程sleep函数，采用std::thread库实现， 一般只用作调试使用，会阻塞 改服务所在的线程
+ - `Util.Sleep(ms)` 线程sleep函数，采用std::thread库实现， 一般只用作调试使用，会阻塞当前线程
 
 # Path
 跨平台的路径操作
@@ -74,14 +74,17 @@
  - `Path.GetCurrentDir()`获取当前工作目录
 
 # message
-用于服务间数据传递的C++ Class，**Lua代码中不能创建message对象，已屏蔽message的构造函数**
+用于服务间数据传递的，**Lua代码中不能创建message对象，已屏蔽message的构造函数**
 
  - `sender()` 获取消息的发送者。如果是 OnNetwork 回掉收到的消息，则 sender是 客户端的session ID。其他情况sender 都是service ID。
  - `rpc()` 用于请求回掉模式，**如果收到message的 rpc 不为0 ，则应该把 rpc 值回应给发送者**
- - `receiver()` 消息的接收者，一般情况下等于接收到消息的 服务的 ID
+ - `receiver()` 消息的接收者，一般情况下等于接收到消息的服务的 ID
  - `type()` 消息类型，详见 message_type
  - `userctx()` 消息附加的用户自定义数据(lua string类型)。消息数据是单独存储的，方便广播同一份消息数据，减少消息的复制。
  - `bytes()` 消息数据(lua string类型)。
+ - `set_receiver(receiver)` 设置message的接收者，一般用来转发一条消息
+ - `set_userctx(userctx)`
+ - `check_uint16()` 获取消息数据的前两个前两个字节 并转成 uint16整型，如果你的消息协议用2字节表示消息ID,可以用这个函数获取这条消息的消息ID,而不用解析全部消息数据
 
 # message_type
 消息类型，用来区分不同的消息，枚举类型
@@ -94,12 +97,11 @@
  - `network_recv` 网络数据
  - `network_close` 网络断开
  - `network_error` 网络错误
- - `network_logic_error` 网络逻辑错误
- - `system_service_crash` 服务crash
- - `system_network_report` 网络层报告的数据
+ - `network_logic_error` 网络逻辑错误。1 接收/发送消息过长（默认单条消息长度最长8192字节）. 2 recv 超时
+ - `message_system` 框架消息
 
 # LuaService
-C++实现的Lua服务类，Lua代码中无法创建改类的对象，每个Lua服务中都有一个该类的实例nativeService。
+C++实现的Lua服务类，每个Lua服务中都有一个该类的实例 `_service`。
 
  - `name()` 获取服务名
  - `serviceid()` 获取服务的id
@@ -108,21 +110,15 @@ C++实现的Lua服务类，Lua代码中无法创建改类的对象，每个Lua�
  - `send(receiver,data,userctx,rpc,msgtype)` 向某个服务发送消息。receiver 接收者serviceid
     ,data 消息数据（luastring)。userctx 用户自定义数据（lua string)。rpc 请求回掉id。msgtype 参见
     message_type。
-
  - `send_cache（receiver,cacheid,userctx,rpc,msgtype)` 发送一个缓存的消息，来实现同一份消息数据发送给
     不同的目标。参见make_cache
-
-- `broadcast(data,msgtype)` 向所有服务广播消息
-- `make_cache（data）` 把消息数据生成一个消息缓存，并返回一个缓存id, 可以使用 send_chache发送给不同的目标
-- `new_service(config)` 创建一个 LuaService。 config 配置字符串
-- `remove_service(serviceID)`移除一个service
-- `init_net(net_thread_num,time_out)` 初始化网络，如果服务的配置字符串带有 netthread，timeout 则这个函数
-    会在服务初始化时自动调用。net_thread_num 网络线程数，**time_out 连接read超时，0代表不检测超时**
-- `listen(ip,port)` 监听某个端口， ip lua string type, port lua string type
-- `async_connect(ip,port)` 异步连接某个端口
-- `sync_connect(ip,port)` 同步连接某个端口， return sessionID
-- `net_send(sessionID,data)` 向某个连接发送数据
-- `get_config(keystring)` 根据key获取配置字符串中的value
+ - `broadcast(data,msgtype)` 向所有服务广播消息
+ - `make_cache（data）` 把消息数据生成一个消息缓存，并返回一个缓存id, 可以使用 send_chache发送给不同的目标
+ - `new_service(type,config)` 创建一个 LuaService。type 所注册的消息类型(参见register) config json格式的配置字符串
+ - `remove_service(serviceID)`移除一个service
+ - `get_config(keystring)` 根据key获取配置字符串中的value
+ - `get_network` 获取该服务的netwrok组件，如果没有则返回nil
+ - `register(type)` 向service pool 注册这种类型的服务.type 服务类型 
 
 # service_pool
 管理当前进程中的所有service,是service间通信的桥梁，只能有一个实例，Lua代码无法创建service_pool的实例，  并且
@@ -132,14 +128,17 @@ service_pool只有一个实例 `pool`，只能在 main.lua 脚本中访问到
 为不同进程间通信预留。service_worker_num 工作者线程数 至少为 1
 - `machineid()` 获取machine_id
 - `new_service(config)` 创建一个 lua service
-- `new_native_service(s,config)` 创建一个 C++ 服务，s为继承service类的 std::shared_ptr 实例
 - `remove_service(serviceid)` 移除一个service
 - `broadcast(sender,data,msgtype)` 向所有服务广播消息， sender 暂时为0，data消息数据 
 - `run()` 启动service_pool，此函数只能调用一次。 调用后会立即返回，应该手动阻塞主线程，防止退出
-- `stop（）` 结束service_pool，service_pool 会调用所有 service 的 OnDestory 然后退出_
+- `stop（）` 结束service_pool，service_pool 会调用所有 service 的 OnDestory 然后退出
 
+# network
+服务的网络组件
 
- 
- 
-
-
+- `async_connect(ip,port)` ip (string), port(string) 异步connect
+- `sync_connect(ip,port)` 同步connect， 返回连接的sessionid
+- `close(sessionid)` 关闭某个连接
+- `send(sessionid, data)` 向某个连接发送数据， data（string）
+- `send_message(sessionid,msg)` 向某个连接发送 message
+- `get_session_num()` 获取该组件所有网络连接数目
