@@ -87,7 +87,7 @@ pool:run()
 -- network 网络组件
 -- network.type listen 或者 CONNECT
 -- network.thread 网络线程数
--- network.network recv 超时，单位s
+-- network.timeout recv 超时，单位s
 pool:new_service("lua",[[
 {
 	"name":"EchoServer",
@@ -181,3 +181,4 @@ c.close()
 
 ## 运行
 把 EchoServer.lua 放在和main.lua 同级目录， 运行 moon 。 用lua启动器运行客户端脚本，即可和服务器通信了。
+
