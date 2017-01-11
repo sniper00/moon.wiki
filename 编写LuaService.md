@@ -67,6 +67,7 @@ return EchoServer
 ```
 
 ## 创建LuaService
+修改main.lua
 
 ```lua
 package.path = 'Base/?.lua;Common/?.lua;'
