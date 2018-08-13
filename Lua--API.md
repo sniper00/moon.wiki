@@ -62,32 +62,33 @@ local socket_logic_error = 6
 - `register_protocol(t)` 注册某个类型的消息的 编码解码，和消息处理回掉
 - `millsecond()` 获取当前毫秒级时间
 
-# path
+# 路径相关
 跨平台的路径操作
-
- - `traverse_folder(path,pathDepth,callback)` 根据深度遍历一个目录。path 路径。pathDepth 路径深度，设置遍历子目录的深度（0 path同级目录）。callback 回掉。 no return。
+ - `exists(path)` 判断一个路径/文件是否存在
+ - `create_directory(path)` 如果目录不存在，创建完整的目录
+ - `path.parent_path(filepath)` 获取文件所在路径
+ - `path.extension(filepath)` 获取文件的扩展名
+ - `path.filename(filepath)` 获取文件名
+ - `path.stem(filepath)` 获取不带扩展名的文件名
+ - `path.root_path(filepath)` 获取文件所在根目录
+ - `current_directory()`获取当前工作目录
+ - `traverse_folder(path,depth,callback)` 广度递归遍历一个目录。path 路径。depth 路径深度，设置遍历子目录的深度（0 path同级目录）。callback 回掉。 no return。
 ```lua
 --example 遍历D:/Test目录
-    local timerID = 0
-    path.traverse_folder("D:/Test",0,function (filepath,filetype)
+    moon.traverse_folder("D:/Test",0,function (path,isdir)
         --filepath 完整的路径/文件
-        --filetype 0目录，1 文件
-        if filetype == 1 then
-            print("File:"..filepath)
+        if not isdir then
+            print("File:"..path)
+            print(moon.path.parent_path(path))
+            print(moon.path.filename(path))
+            print(moon.path.extension(path))
+            print(moon.path.root_path(path))
+            print(moon.path.stem(path))
         else
-            print("Path:"..filepath)
+            print("Path:"..path)
         end
     end)
 ```
- - `exist(path)` 判断一个路径是否存在
- - `create_directory(path)` 如果目录不存在，创建完整的目录
- - `directory(filepath)` 根据文件路径，获取路径
- - `extension(filepath)` 获取文件的扩展名
- - `filename(filepath)` 根据文件路径，获取文件名
- - `name_without_extension(filepath)` 同上，获取不带扩展名的文件名
- - `current_directory()`获取当前工作目录
-
-
 # class tcp
 - `close(sessionid)` 关闭某个连接
 - `send(sessionid, data)` 向某个连接发送数据， data（string）
