@@ -93,7 +93,7 @@ local socket_logic_error = 6
 - `close(sessionid)` 关闭某个连接
 - `send(sessionid, data)` 向某个连接发送数据， data（string）
 - `send_message(sessionid,msg)` 向某个连接发送 message
-- `setprotocol(pt)` 设置协议类型
+- `setprotocol(pt)` 设置协议类型: ```default```2字节大端表示长度的协议,```custom```自定义解析的协议,```websocket```
 - `settimeout(second)` 设置连接read超时
 - `setnodelay(connid)`
 
