@@ -23,7 +23,6 @@ local socket_accept =2
 local socket_recv = 3
 local socket_close =4
 local socket_error = 5
-local socket_logic_error = 6
 ```
 - `header()` 获取消息header(string).消息头和消息数据分开存储，大多情况下只用解析header来处理消息，消息不用更改，方便用于广播数据。
 
@@ -41,11 +40,10 @@ local socket_logic_error = 6
 - `id()` 获取服务的id(number)
 - `make_cache(string)` 生成缓存消息,返回缓存id(number),用于广播，减少数据拷贝。缓存消息只在当前调用堆栈有效。
 - `send_cache(receiver,cacheid,header,responseid,type)` 根据cacheid发送缓存消息
-- `add_tcp(name)` 给服务器添加一个tcp网络组件，返回组件的指针moon::tcp*
-- `get_tcp(name)` 根据name获取已经添加的tcp网络组件，返回组件的指针moon::tcp*
+- `get_tcp(name)` 获取当前服务的tcp网络组件，返回组件的指针moon::tcp*
 - `set_init(function)` 设置服务初始化回掉函数，回掉函数需要返回bool, true 表示初始化成功，false失败。在回掉函数里和初始化服务自身的相关信息，不能有协程相关操作。
 - `set_start(function)` 设置服务启动回掉函数,此时unique service 已经初始化完毕，可以开始处理异步消息。
-- `set_exit(function)` 设置进程收到进程退出时的回掉函数，可以在此处理进程退出前的相关操作，如保存数据，**最后必须要调用 removeself()使服务自身退出**。
+- `set_exit(function)` 设置进程收到进程退出时的回掉函数，可以在此处理进程退出前的相关操作，如保存数据。**最后必须要调用 removeself()使服务自身退出**。
 - `set_destroy(function)` 设置服务销毁时回掉函数，不要有异步操作，回掉函数里的所有异步操作都将失效。
 - `memory_use()` 获取lua虚拟机占用的内存(单位byte)
 - `send(sender,receiver,data,header,responseid,type)` 向某个服务发送消息,参数含义同message。
@@ -62,8 +60,7 @@ local socket_logic_error = 6
 - `register_protocol(t)` 注册某个类型的消息的 编码解码，和消息处理回掉
 - `millsecond()` 获取当前毫秒级时间
 
-# 路径相关
-跨平台的路径操作
+# 文件操作
  - `exists(path)` 判断一个路径/文件是否存在
  - `create_directory(path)` 如果目录不存在，创建完整的目录
  - `path.parent_path(filepath)` 获取文件所在路径
