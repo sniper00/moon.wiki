@@ -29,12 +29,11 @@ network | json||用于配置网络相关
 
 属性名 | 数据类型 | 默认值 | 说明 | 其他
 -- | :-: | :-:| :-: | -: 
-name |string| 必须配置| netwokr name,方便获取
 timeout |int| 0| 连接read超时时间，单位秒。 0不检测超时
 ip |string| 必须配置| 如 #inner_host
 port |int| 必须配置|
 type |string| listen| type为listen时会直接绑定地址，其他值无作用
-protocol |int| 0| 0：2字节大端长度开头的协议。1：自定义协议。2：websocket(server only)
+protocol |string| default| default：2字节大端长度开头的协议。websocket:(server only)
 
 ## 配置示例
 
@@ -57,7 +56,6 @@ protocol |int| 0| 0：2字节大端长度开头的协议。1：自定义协议�
                 "name": "clusterd",
                 "file": "service/clusterd.lua",
                 "network": {
-                    "name": "network",
                     "type": "listen",
                     "ip": "#inner_host",
                     "port": "10001"
@@ -67,11 +65,10 @@ protocol |int| 0| 0：2字节大端长度开头的协议。1：自定义协议�
                 "name": "network_example",
                 "file": "network_example.lua",
                 "network": {
-                    "name": "network",
                     "type": "listen",
                     "ip": "#inner_host",
                     "port": "12345",
-                    "protocol":2
+                    "protocol":"websocket"
                 }
             }
         ]

@@ -28,7 +28,7 @@ local socket_error = 5
 
 - `bytes()` 获取消息数据(string)
 - `size()` 获取消息数据长度(number)
-- `subbytes(pos,len)` 对消息数据进行切片，返回从pos(从0开始)开始len个字节的数据(string)
+- `substr(pos,len)` 对消息数据进行切片，返回从pos(从0开始)开始len个字节的数据(string)。len=-1 从pos开始的所有数据。
 - `buffer()` 返回消息数据的lightuserdata指针(moon::buffer*)
 - `redirect(header,receiver)` 更改消息的接收者服务id,框架底层负责把消息转发。同时可以设置消息的header.
 - `responseid()` 取responseid，用于send response模式
@@ -40,7 +40,7 @@ local socket_error = 5
 - `id()` 获取服务的id(number)
 - `make_cache(string)` 生成缓存消息,返回缓存id(number),用于广播，减少数据拷贝。缓存消息只在当前调用堆栈有效。
 - `send_cache(receiver,cacheid,header,responseid,type)` 根据cacheid发送缓存消息
-- `get_tcp(name)` 获取当前服务的tcp网络组件，返回组件的指针moon::tcp*
+- `get_tcp(protocol)` 获取当前服务指定协议的tcp网络组件，返回组件的指针moon::tcp*
 - `set_init(function)` 设置服务初始化回掉函数，回掉函数需要返回bool, true 表示初始化成功，false失败。在回掉函数里和初始化服务自身的相关信息，不能有协程相关操作。
 - `set_start(function)` 设置服务启动回掉函数,此时unique service 已经初始化完毕，可以开始处理异步消息。
 - `set_exit(function)` 设置进程收到进程退出时的回掉函数，可以在此处理进程退出前的相关操作，如保存数据。**最后必须要调用 removeself()使服务自身退出**。
@@ -90,7 +90,6 @@ local socket_error = 5
 - `close(sessionid)` 关闭某个连接
 - `send(sessionid, data)` 向某个连接发送数据， data（string）
 - `send_message(sessionid,msg)` 向某个连接发送 message
-- `setprotocol(pt)` 设置协议类型: ```default```2字节大端表示长度的协议,```custom```自定义解析的协议,```websocket```
 - `settimeout(second)` 设置连接read超时
 - `setnodelay(connid)`
 
