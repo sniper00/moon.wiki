@@ -8,7 +8,7 @@
 - windows 下需要设置MYSQL_HOME.
 - Linux 下需要确保mysql C client头文件目录和库文件目录正确
 
-取消premake中project mysql的注释,生成工程文件
+取消premake.lua中project mysql的注释,生成工程文件
 - windows
 ```
     premake vs2017
