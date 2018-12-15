@@ -60,27 +60,28 @@ local socket_error = 5
 - `register_protocol(t)` 注册某个类型的消息的 编码解码，和消息处理回掉
 - `millsecond()` 获取当前毫秒级时间
 
-# 文件操作
+# FileSystem
  - `exists(path)` 判断一个路径/文件是否存在
  - `create_directory(path)` 如果目录不存在，创建完整的目录
- - `path.parent_path(filepath)` 获取文件所在路径
- - `path.extension(filepath)` 获取文件的扩展名
- - `path.filename(filepath)` 获取文件名
- - `path.stem(filepath)` 获取不带扩展名的文件名
- - `path.root_path(filepath)` 获取文件所在根目录
+ - `parent_path(filepath)` 获取文件所在路径
+ - `extension(filepath)` 获取文件的扩展名
+ - `filename(filepath)` 获取文件名
+ - `stem(filepath)` 获取不带扩展名的文件名
+ - `root_path(filepath)` 获取文件所在根目录
  - `current_directory()`获取当前工作目录
  - `traverse_folder(path,depth,callback)` 广度递归遍历一个目录。path 路径。depth 路径深度，设置遍历子目录的深度（0 path同级目录）。callback 回掉。 no return。
 ```lua
+    local fs = require("fs")
 --example 遍历D:/Test目录
-    moon.traverse_folder("D:/Test",0,function (path,isdir)
+    fs.traverse_folder("D:/Test",0,function (path,isdir)
         --filepath 完整的路径/文件
         if not isdir then
             print("File:"..path)
-            print(moon.path.parent_path(path))
-            print(moon.path.filename(path))
-            print(moon.path.extension(path))
-            print(moon.path.root_path(path))
-            print(moon.path.stem(path))
+            print(fs.parent_path(path))
+            print(fs.filename(path))
+            print(fs.extension(path))
+            print(fs.root_path(path))
+            print(fs.stem(path))
         else
             print("Path:"..path)
         end
