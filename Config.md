@@ -13,6 +13,8 @@ thread | int| cpu核心数 | worker线程数 |
 startup | string|  | 启动脚本 | 可空，可以在启动脚本做一些全局初始化，如加载pbc协议文件
 log | string|  | 日志文件路径 | 如：logpath/#sid_#date.log #date当前日期。 为空时将不再写日志文件，只在控制台输出。
 loglevel | string| DEBUG | 日志等级 | 可选 DEBUG，INFO，WARN，ERROR
+path | string|  | 设置所有服务的lua模块搜索路径 | 如 ./lualib/base;**框架默认添加 ./lualib**
+cpath | string|  | 设置所有服务的lua C 模块搜索路径 | 如 ./clib;**框架默认添加 ./clib**
 
 ## sevice配置
 
@@ -24,6 +26,8 @@ shared |bool| true| 是否和其他服务共享worker线程 | 用于服务独享
 threadid |int| 0| 服务的worker线程id | 用于服务线程绑定，0不绑定，范围1-thread
 name |string|必须配置 | 服务name
 network | json||用于配置网络相关  
+path | string|  | 设置当前服务lua模块搜索路径，与server的设置取并集 | 如 ./lualib/base;**框架默认添加 ./lualib**
+cpath | string|  | 设置当前服务lua C 模块搜索路径，与server的设置取并集 | 如 ./clib;**框架默认添加 ./clib**
 
 ## network
 
@@ -34,7 +38,7 @@ ip |string| 必须配置| 如 #inner_host
 port |int| 必须配置|
 type |string| listen| type为listen时会直接绑定地址，其他值无作用
 protocol |string| default| default：2字节大端长度开头的协议。websocket:(server only)
-
+frame_flag |string| none| 对于2字节大端长度开头的协议, 通过拆分，来支持收发超过2字节的数据,可以单独控制read,send。可选值```r```,```w```,```wr```.
 ## 配置示例
 
 ```json
