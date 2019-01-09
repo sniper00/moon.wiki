@@ -13,8 +13,8 @@ thread | int| cpu核心数 | worker线程数 |
 startup | string|  | 启动脚本 | 可空，可以在启动脚本做一些全局初始化，如加载pbc协议文件
 log | string|  | 日志文件路径 | 如：logpath/#sid_#date.log #date当前日期。 为空时将不再写日志文件，只在控制台输出。
 loglevel | string| DEBUG | 日志等级 | 可选 DEBUG，INFO，WARN，ERROR
-path | string|  | 设置所有服务的lua模块搜索路径 | 如 ./lualib/base;**框架默认添加 ./lualib**
-cpath | string|  | 设置所有服务的lua C 模块搜索路径 | 如 ./clib;**框架默认添加 ./clib**
+path | array| lualib | lua模块搜索目录 | 给当前server下的所有服务配置lua模块搜索目录， 根据当前工作目录配置 ["./path1","./path2","./path3"]，**默认会添加```./lualib```目录**
+cpath | array| clib | lua C 模块搜索目录 | 给当前server下的所有服务配置lua C模块搜索目录，根据当前工作目录配置 ["./path1","./path2","./path3"]，**默认会添加```./clib```目录**
 
 ## sevice配置
 
@@ -25,9 +25,9 @@ unique |bool| false| 服务类型 | 是否是唯一服务，唯一服务可以�
 shared |bool| true| 是否和其他服务共享worker线程 | 用于服务独享一个线程
 threadid |int| 0| 服务的worker线程id | 用于服务线程绑定，0不绑定，范围1-thread
 name |string|必须配置 | 服务name
-network | json||用于配置网络相关  
-path | string|  | 设置当前服务lua模块搜索路径，与server的设置取并集 | 如 ./lualib/base;**框架默认添加 ./lualib**
-cpath | string|  | 设置当前服务lua C 模块搜索路径，与server的设置取并集 | 如 ./clib;**框架默认添加 ./clib**
+network | json||用于配置网络相关
+path | array| lualib | lua模块搜索目录 | 给当前服务配置lua模块搜索目录，会合并server下的配置
+cpath | array| clib | lua C 模块搜索目录 | 给当前服务配置lua C模块搜索目录，会合并server下的配置
 
 ## network
 
