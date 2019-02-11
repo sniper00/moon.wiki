@@ -6,7 +6,6 @@ https://github.com/sniper00/BallGame
 ### Echo Example
 网络通信,websocket,协程socket示例
 - 命令行输入 `./moon -r 1`运行服务器
-- 2字节大端表示长度的协议：python 运行echoclient.py 脚本
 - websocket： websocket_client.html
 
 ### Redis Client Example
