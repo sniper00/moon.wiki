@@ -21,24 +21,11 @@ cpath | array| clib | lua C 模块搜索目录 | 给当前server下的所有服�
 属性名 | 数据类型 | 默认值 | 说明 | 其他 
 -- | :-: | :-:| :-: | -: 
 type |string| lua| 服务类型 | lua编写的服务类型都为lua,可以cpp编写自定义类型的服务
-unique |bool| false| 服务类型 | 是否是唯一服务，唯一服务可以用moon.unique_service（name）获取服务id.唯一服务crash时，进程会直接退出。
-shared |bool| true| 是否和其他服务共享worker线程 | 用于服务独享一个线程
-threadid |int| 0| 服务的worker线程id | 用于服务线程绑定，0不绑定，范围1-thread
+unique |bool| false| 服务类型 | 是否是唯一服务，唯一服务可以用`moon.queryservice(name)`获取服务id。唯一服务crash时，进程会直接退出
+worker |int| 0| 服务的worker线程id | 用于服务线程绑定，0不绑定，范围[1,thread]。**服务会独占这条线程**
 name |string|必须配置 | 服务name
-network | json||用于配置网络相关
 path | array| lualib | lua模块搜索目录 | 给当前服务配置lua模块搜索目录，会合并server下的配置
 cpath | array| clib | lua C 模块搜索目录 | 给当前服务配置lua C模块搜索目录，会合并server下的配置
-
-## network
-
-属性名 | 数据类型 | 默认值 | 说明 | 其他
--- | :-: | :-:| :-: | -: 
-timeout |int| 0| 连接read超时时间，单位秒。 0不检测超时
-ip |string| 必须配置| 如 #inner_host
-port |int| 必须配置|
-type |string| listen| type为listen时会直接绑定地址，其他值无作用
-protocol |string| default| default：2字节大端长度开头的协议。websocket:(server only)
-frame_flag |string| none| 对于2字节大端长度开头的协议, 通过拆分，来支持收发超过2字节的数据,可以单独控制read,send。可选值```r```,```w```,```wr```.
 ## 配置示例
 
 ```json
@@ -51,29 +38,29 @@ frame_flag |string| none| 对于2字节大端长度开头的协议, 通过拆分
         "thread": 4,
         "startup": "main.lua",
         "log": "log/#sid_#date.log",
+        "path":["./lua_module_path1","./lua_module_path2"],
+        "cpath":["./lua_cmodule_path1","./lua_cmodule_path2"],
         "services": [
             {
-                "type": "lua",
+                "path":["./lua_module_path3","./lua_module_path4"],
+                "cpath":["./lua_cmodule_path3","./lua_cmodule_path4"],
                 "unique": true,
-                "shared": false,
-                "threadid": 0,
-                "name": "clusterd",
-                "file": "service/clusterd.lua",
-                "network": {
-                    "type": "listen",
-                    "ip": "#inner_host",
-                    "port": "10001"
-                }
-            },
-            {
                 "name": "network_example",
                 "file": "network_example.lua",
                 "network": {
-                    "type": "listen",
-                    "ip": "#inner_host",
-                    "port": "12345",
-                    "protocol":"websocket"
+                    "host": "#inner_host",
+                    "port": 12345
+                },
+                "networkws": {
+                    "host": "#inner_host",
+                    "port": 12346
                 }
+            },
+            {
+                "name": "tcp_client",
+                "file": "tcp_client.lua",
+                "host": "#inner_host",
+                "port": 12345
             }
         ]
     },
