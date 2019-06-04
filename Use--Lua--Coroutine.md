@@ -44,10 +44,10 @@ end)
 ```lua
 --接收方
 local command = {}
---responseid 用于保存调用者的协程ID
-command.ADD = function(sender,responseid,a,b)
+--sessionid 用于保存调用者的协程ID
+command.ADD = function(sender,sessionid,a,b)
     --把结果返回给发送者
-    moon.response('lua',sender,responseid,a+b)
+    moon.response('lua',sender,sessionid,a+b)
 end
 ```
 ## 协程方式的实现
