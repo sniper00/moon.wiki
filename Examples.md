@@ -3,6 +3,10 @@
 ### 一个简单的游戏示例
 https://github.com/sniper00/BallGame
 
+### 服务使用示例
+
+- `moon -f service_hello_world.lua`
+
 ### Socket Example
 启动了`2字节大端表示长度的`协议和`websocket`协议的服务端，并且带有一个采用`协程socket`编写的客户端。运行：
 - 运行服务器`./moon -r 1`
