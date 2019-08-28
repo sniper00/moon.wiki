@@ -10,7 +10,6 @@ name | string|必须配置| 服务器名 | 示例 如：sever_#sid
 outer_host | string| 必须配置 | 外部ip | 其他属性配置可以使用`#outer_host`替代具体值
 inner_host | string| 127.0.0.1 | 内部ip | 其他属性配置可以使用`#inner_host`替代具体值
 thread | int| cpu核心数 | worker线程数 | 
-startup | string|  | 启动脚本 | 可空，可以在启动脚本做一些全局初始化，如加载pbc协议文件
 log | string|  | 日志文件路径 | 如：logpath/#sid_#date.log #date当前日期。 为空时将不再写日志文件，只在控制台输出。
 loglevel | string| DEBUG | 日志等级 | 可选 DEBUG，INFO，WARN，ERROR
 path | array| lualib | lua模块搜索目录 | 给当前server下的所有服务配置lua模块搜索目录， 根据当前工作目录配置 ["./path1","./path2","./path3"]，**默认会添加```./lualib```目录**
@@ -36,7 +35,6 @@ cpath | array| clib | lua C 模块搜索目录 | 给当前服务配置lua C模�
         "outer_host": "127.0.0.1",
         "inner_host": "127.0.0.1",
         "thread": 4,
-        "startup": "main.lua",
         "log": "log/#sid_#date.log",
         "path":["./lua_module_path1","./lua_module_path2"],
         "cpath":["./lua_cmodule_path1","./lua_cmodule_path2"],
