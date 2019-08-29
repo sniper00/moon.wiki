@@ -21,7 +21,7 @@ cpath | array| clib | lua C 模块搜索目录 | 给当前server下的所有服�
 -- | :-: | :-:| :-: | -: 
 type |string| lua| 服务类型 | lua编写的服务类型都为lua,可以cpp编写自定义类型的服务
 unique |bool| false| 服务类型 | 是否是唯一服务，唯一服务可以用`moon.queryservice(name)`获取服务id。唯一服务crash时，进程会直接退出
-worker |int| 0| 服务的worker线程id | 用于服务线程绑定，0不绑定，范围[1,thread]。**服务会独占这条线程**
+threadid |int| 0| 服务的worker线程id | 用于服务线程绑定，0不绑定，范围[1,thread]。**服务会独占这条线程**
 name |string|必须配置 | 服务name
 path | array| lualib | lua模块搜索目录 | 给当前服务配置lua模块搜索目录，会合并server下的配置
 cpath | array| clib | lua C 模块搜索目录 | 给当前服务配置lua C模块搜索目录，会合并server下的配置
