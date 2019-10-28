@@ -51,8 +51,11 @@ void example()
 {
     float width = 512.0f;
     float height = 512.0f;
+
+    constexpr size_t minimum_area = 8*8;//小于此面积的格子 将不会继续分割
+    
     math::rect rc(-width / 2.f, -height / 2.f, width, height);
-    math::quad_tree<32> qtree(rc);
+    math::quad_tree<minimum_area> qtree(rc);
 
     std::unordered_map<math::objectid_t, player> players;
 
