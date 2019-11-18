@@ -31,11 +31,9 @@ end
 异步回掉的方式，需要注册回掉来获取调用结果，并且逻辑上也不直观，下面使用lua协程来实现上述功能：
 ```lua
 --发送方
---先注册处理结果回掉
-
 --moon.async 实际上是创建一个协程
 moon.async(function()
-    --使用协程调用并获取调用结果，不需要再注册回掉函数
+    --像另一个服务发送请求，并使用协程等待调用结果，不需要再注册回掉函数
     local result = moon.co_call('lua', serviceid,"ADD",1,2)
     print(result)
 end)
