@@ -41,7 +41,6 @@ cpath | array|  | lua C 模块搜索目录 | 给当前服务配置lua C模块搜
         "outer_host": "127.0.0.1",
         "inner_host": "127.0.0.1",
         "thread": 4,
-        "startup": "main.lua",
         "log": "log/#sid_#date.log",
         "cpath":["../clib"],
         "path":["../lualib"],
