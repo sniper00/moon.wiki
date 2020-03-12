@@ -9,70 +9,65 @@
 -- | :-: | :-:| :-: | -: 
 sid | int|必须配置| 服务器id | 其他属性配置可以使用`#sid`替代具体值。**不能重复**。
 name | string|必须配置| 服务器名 | 示例 如：sever_#sid
-outer_host | string| 必须配置 | 外部ip | 其他属性配置可以使用`#outer_host`替代具体值
-inner_host | string| 127.0.0.1 | 内部ip | 其他属性配置可以使用`#inner_host`替代具体值
 thread | int| cpu核心数 | worker线程数 | 
 log | string|  | 日志文件路径 | 如：logpath/#sid_#date.log #date当前日期。 **为空时将不再写日志文件，只在控制台输出**。
 loglevel | string| DEBUG | 日志等级 | 可选 DEBUG，INFO，WARN，ERROR
-path | array|  | lua模块搜索目录 | 给当前server下的所有服务配置lua模块搜索目录， 根据配置文件所在路径配置 ["path1","path2","path3"]，**注意自己添加```lualib```搜索目录**
-cpath | array|  | lua C 模块搜索目录 | 给当前server下的所有服务配置lua C模块搜索目录，根据配置文件所在路径配置 ["path1","path2","path3"]，**注意自己添加```clib```搜索目录**
+bootstrap | string|必须配置| 启动lua脚本| 负责创建服务，和初始化全局数据(如加载pbc只读的proto)
+params| string | 必须配置| 启动文件的参数| 可以在bootstrap配置的启动文件获取到，常用于配置IP端口
 
-## sevice配置
+### bootstrap启动脚本格式
+```lua
+local json = require("json")
 
-属性名 | 数据类型 | 默认值 | 说明 | 其他 
--- | :-: | :-:| :-: | -: 
-type |string| lua| 服务类型 | lua编写的服务类型都为lua,可以cpp编写自定义类型的服务
-unique |bool| false| 服务类型 | 是否是唯一服务。唯一服务可以用`moon.queryservice(name)`获取服务id。**唯一服务发生异常时，进程会直接退出**。
-threadid |int| 0| 服务的worker线程id | 用于服务线程绑定，0不绑定，范围[1,thread]。**服务会独占这条线程**
-name |string|必须配置 | 服务name
-path | array|  | lua模块搜索目录 | 给当前服务配置lua模块搜索目录，会合并server下的配置
-cpath | array|  | lua C 模块搜索目录 | 给当前服务配置lua C模块搜索目录，会合并server下的配置
+--全局共享 key-value map
+local get_env = _G.get_env
+local set_env = _G.set_env
+--
+local new_service = _G.new_service
 
-**在代码中动态创建服务时，会自动把`lua table`转换成上述`json`格式。**
+-- 全局搜索目录配置
+-- define lua module search dir
+local path = "../lualib/?.lua;../service/?.lua;start_by_config/?.lua;"
+
+-- define lua c module search dir
+local cpath = "../clib/?.dll;../clib/?.so;"
+
+--设置之后才会对之后创建的服务生效
+set_env("PATH", path)
+set_env("CPATH", cpath)
+
+package.path = path .. package.path
+package.cpath = cpath .. package.cpath
+
+--config.json 配置的启动参数
+local params = json.decode(get_env("PARAMS"))
+
+--lua数组格式，可以配置多个服务
+local  services = {
+        {
+            type = "lua", --可选，服务类型，默认“lua”
+            unique = true,--可选，是否时唯一服务，唯一服务可以在moon.start回调中，使用moon.queryservice("name")获取服务的地址
+            threadid = 1,--可选，给服务绑定地址
+            name = "test",--必填
+            file = "start_by_config/test_moon.lua",--必填，相对于config.json的目录
+            --path = ""  --可选, 给当前服务增加lua模块搜索目录，会合并全局配置
+            --cpath = "" --可选,给当前服务增加lua C模块搜索目录，会合并全局配置
+        }
+    }
+
+for _, conf in ipairs(services) do
+    local service_type = conf.service_type or "lua"
+    local unique = conf.unique or false
+    local threadid = conf.threadid or 0
+
+    new_service(service_type, json.encode(conf), unique, threadid, 0 ,0 )
+end
+
+--注意，需要返回创建了多少个服务
+return #services
+```
+
 ## 示例
 
 **更多示例，参考example/config.json**
 
-```json
-[
-    {
-        "sid": 1,
-        "name": "server_#sid",
-        "outer_host": "127.0.0.1",
-        "inner_host": "127.0.0.1",
-        "thread": 4,
-        "startup": "main.lua",
-        "log": "log/#sid_#date.log",
-        "cpath":["../clib"],
-        "path":["../lualib"],
-        "services": [
-            {
-                "unique": true,
-                "name": "network",
-                "file": "network.lua",
-                "host": "#inner_host",
-                "port": 12345
-            },
-            {
-                "name": "network_websocket",
-                "file": "network_websocket.lua",
-                "host": "#inner_host",
-                "port": 12346
-            }
-        ]
-    },
-    {
-        "sid": 2,
-        "name": "server_#sid",
-        "log": "log/#sid_#date.log",
-        "cpath":["../clib"],
-        "path":["../lualib"],
-        "services": [
-            {
-                "name": "redis_example",
-                "file": "redis_example.lua"
-            }
-        ]
-    }
-]
-```
