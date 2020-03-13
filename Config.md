@@ -1,9 +1,62 @@
-# 启动配置介绍
-为了方便服务器的部署，可以使用json格式的文件作为启动配置，可以配置多个进程和每个进程启动时需要创建的服务。同时作为集群通信的配置文件。**使用配置文件启动时，会切换工作目录到配置文件所在路径**。
+# 介绍
+服务器部署时只用`moon -f file.lua` 来管理多个服务器有些不太方便。因此提供了采用json文件作为启动配置的方式，可以配置一组功能相同或者不同的服务器，管理也更加灵活。json配置文件同时用来集群通信的服务发现。
+
+**注意**:使用配置文件启动时，会切换工作目录到配置文件所在路径。
 
 # 配置格式说明
 
-## server配置
+示例，配置文件是json数组格式，每一项表示一个进程， 这个配置表示了3个gameserver,1个centerserver。
+
+```json
+[
+    {
+        "sid": 1,
+        "name": "game_#sid",
+        "log_level": "DEBUG",
+        "log": "log/#sid-#date.log",
+        "bootstrap": "game_main.lua",
+        "params": {
+            "outer_host": "0.0.0.0",
+            "outer_port": 10001
+        }
+    },
+    {
+        "sid": 2,
+        "name": "game_#sid",
+        "log_level": "DEBUG",
+        "log": "log/#sid-#date.log",
+        "bootstrap": "game_main.lua",
+        "params": {
+            "outer_host": "0.0.0.0",
+            "outer_port": 10002
+        }
+    },
+    {
+        "sid": 3,
+        "name": "game_#sid",
+        "log_level": "DEBUG",
+        "log": "log/#sid-#date.log",
+        "bootstrap": "game_main.lua",
+        "params": {
+            "outer_host": "0.0.0.0",
+            "outer_port": 10003
+        }
+    },
+    {
+        "sid": 1001,
+        "name": "center_#sid",
+        "log_level": "DEBUG",
+        "log": "log/#sid-#date.log",
+        "bootstrap": "center_main.lua",
+        "params": {
+            "outer_host": "0.0.0.0",
+            "outer_port": 10004
+        }
+    }
+]
+```
+
+## 配置说明
 
 属性名 | 数据类型 | 默认值 | 说明 | 其他 
 -- | :-: | :-:| :-: | -: 
@@ -15,7 +68,16 @@ loglevel | string| DEBUG | 日志等级 | 可选 DEBUG，INFO，WARN，ERROR
 bootstrap | string|必须配置| 启动lua脚本| 负责创建服务，和初始化全局数据(如加载pbc只读的proto)
 params| string | 必须配置| 启动文件的参数| 可以在bootstrap配置的启动文件获取到，常用于配置IP端口
 
-### bootstrap启动脚本格式
+## 启动
+
+```
+moon -c config.json -r 1 #启动game1
+moon -c config.json -r 2 #启动game2
+moon -c config.json -r 3 #启动game3
+moon -c config.json -r 1001 #启动center1
+```
+
+## bootstrap启动脚本格式
 ```lua
 local json = require("json")
 
@@ -67,7 +129,7 @@ end
 return #services
 ```
 
-## 示例
+## 更多使用示例
 
 **更多示例，参考example/config.json**
 
