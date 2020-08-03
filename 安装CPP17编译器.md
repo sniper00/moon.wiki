@@ -7,6 +7,7 @@
 # centos
 - 安装```GCC 8.x```
 ```shell
+yum install epel-release
 yum install centos-release-scl-rh
 yum install devtoolset-8-gcc devtoolset-8-gcc-c++
 # 若要在启动的时候就生效，可以放置到~/.bashrc之中即可
