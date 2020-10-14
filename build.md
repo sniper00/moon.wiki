@@ -60,7 +60,7 @@ sudo ln -s /usr/local/opt/llvm/lib /usr/local
 
 ## 编译
 
-- 获取最新的premake5。[下载链接](https://premake.github.io/download.html)。选择自己的平台，把下载好的`premake`可执行文件复制到源码中```premake5.lua```同级目录。
+- [获取最新的premake5](https://premake.github.io/download.html)。选择自己的平台，把下载好的`premake`可执行文件复制到源码中```premake5.lua```同级目录。
 
 - windows
 ```shell
