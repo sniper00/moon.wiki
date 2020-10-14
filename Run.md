@@ -1,11 +1,24 @@
-# 介绍
+# 启动
+
+## 使用Lua脚本
+
+这种启动方式会搜索可执行文件所在路径的`lualib`文件夹，并添加到`lua path`搜索路径中。
+
+**注意**:使用配置文件启动时，会切换工作目录到该lua脚本所在路径。
+
+```shell
+moon -f file.lua
+```
+
+## 使用配置文件
+
 服务器部署时只用`moon -f file.lua` 来管理多个服务器有些不太方便。因此提供了采用配置文件作的方式，可以配置一组功能相同或者不同的服务器，管理也更加灵活。配置文件也用来集群通信的服务发现。
 
 **注意**:使用配置文件启动时，会切换工作目录到配置文件所在路径。
 
-# 配置格式说明
+- 配置格式说明
 
-示例，配置文件是json数组格式，每一项表示一个进程， 这个配置表示了3个gameserver,1个centerserver。
+配置文件是json数组格式，每一项表示一个进程。如下示例表示配置了3个gameserver,1个centerserver。
 
 ```json
 [
@@ -56,7 +69,7 @@
 ]
 ```
 
-## 参数
+- 参数
 
 属性名 | 数据类型 | 默认值 | 说明 | 其他 
 -- | :-: | :-:| :-: | -: 
@@ -65,10 +78,10 @@ name | string|必须配置| 服务器名 | 示例 如：sever_#sid
 thread | int| cpu核心数 | worker线程数 | 
 log | string|  | 日志文件路径 | 如：logpath/#sid_#date.log #date当前日期。 **为空时将不再写日志文件，只在控制台输出**。
 loglevel | string| DEBUG | 日志等级 | 可选 DEBUG，INFO，WARN，ERROR
-bootstrap | string|必须配置| 启动lua脚本| 负责创建服务，和初始化全局数据(如加载pbc只读的proto)
-params| string | 必须配置| 启动文件的参数| 可以在bootstrap配置的启动文件获取到，常用于配置IP端口
+bootstrap | string|必须配置| 启动lua脚本| 启动服务(如加载pbc只读的proto,创建其它服务,控制服务的启动销毁顺序)
+params| string | 必须配置| 启动文件的参数| 可以在bootstrap服务中获取，常用于配置IP端口
 
-## 启动
+- 启动
 
 ```
 moon -c config.json -r 1 #启动game1
@@ -77,56 +90,65 @@ moon -c config.json -r 3 #启动game3
 moon -c config.json -r 1001 #启动center1
 ```
 
-## bootstrap启动脚本格式
+- bootstrap启动脚本格式
 ```lua
-local json = require("json")
-
---全局共享 key-value map
-local get_env = _G.get_env
-local set_env = _G.set_env
---
-local new_service = _G.new_service
-
--- 全局搜索目录配置
--- define lua module search dir
-local path = "../lualib/?.lua;../service/?.lua;start_by_config/?.lua;"
-
--- define lua c module search dir
-local cpath = "../clib/?.dll;../clib/?.so;"
-
---设置之后才会对之后创建的服务生效
-set_env("PATH", path)
-set_env("CPATH", cpath)
+-- Define lua module search dir, all services use same lua search path
+local path = "../lualib/?.lua;../service/?.lua;" -- Append your lua search path
 
 package.path = path .. package.path
-package.cpath = cpath .. package.cpath
 
---config.json 配置的启动参数
-local params = json.decode(get_env("PARAMS"))
+local moon = require("moon")
+local json = require("json")
 
---lua数组格式，可以配置多个服务
-local  services = {
+moon.set_env("PATH", string.format("package.path='%s'..package.path", path))
+
+---以上代码使固定格式
+
+---获取配置中的参数
+local params = json.decode(moon.get_env("PARAMS"))
+
+local services = {
         {
-            type = "lua", --可选，服务类型，默认“lua”
-            unique = true,--可选，是否时唯一服务，唯一服务可以在moon.start回调中，使用moon.queryservice("name")获取服务的地址
-            threadid = 1,--可选，给服务绑定地址
-            name = "test",--必填
-            file = "start_by_config/test_moon.lua",--必填，相对于config.json的目录
-            --path = ""  --可选, 给当前服务增加lua模块搜索目录，会合并全局配置
-            --cpath = "" --可选,给当前服务增加lua C模块搜索目录，会合并全局配置
+            unique = true,
+            name = "redis",
+            file = "../service/redisd.lua",
+            host = "127.0.0.1",
+            port = 6379,
+            timeout = 1000,
+            poolsize = 4
+        },
+        {
+            unique = true,
+            name = "call_redis_service",
+            file = "start_by_config/call_redis_service.lua"
         }
-    }
+}
 
-for _, conf in ipairs(services) do
-    local service_type = conf.service_type or "lua"
-    local unique = conf.unique or false
-    local threadid = conf.threadid or 0
+local addrs = {}
+moon.async(function()
+    for _, conf in ipairs(services) do
+        local service_type = conf.service_type or "lua"
+        local unique = conf.unique or false
+        local threadid = conf.threadid or 0
+        local addr = moon.new_service(service_type, conf, unique, threadid)
+        ---如果创建服务失败，立刻退出进程
+        if 0 == addr then
+            moon.exit(-100)
+            return
+        end
+        table.insert(addrs, addr)
+    end
+end)
 
-    new_service(service_type, json.encode(conf), unique, threadid, 0 ,0 )
-end
-
---注意，需要返回创建了多少个服务
-return #services
+---注册进程退出信号处理
+moon.shutdown(function()
+    moon.async(function()
+        for _, addr in ipairs(addrs) do
+            moon.remove_service(addr)
+        end
+        moon.quit()
+    end)
+end)
 ```
 
 ## 更多使用示例
