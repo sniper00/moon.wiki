@@ -1,6 +1,6 @@
 # 框架基础
  - [介绍](https://github.com/sniper00/moon/wiki)
- - [编译](https://github.com/sniper00/moon/wiki/%E5%AE%89%E8%A3%85CPP17%E7%BC%96%E8%AF%91%E5%99%A8)
+ - [编译](https://github.com/sniper00/moon/wiki/build)
  - [启动](https://github.com/sniper00/moon/wiki/Config)
  - [网络](https://github.com/sniper00/moon/wiki/Socket)
  - [协程](https://github.com/sniper00/moon/wiki/Coroutine)
