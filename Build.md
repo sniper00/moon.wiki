@@ -26,37 +26,10 @@ source /opt/rh/llvm-toolset-7.0/enable
 ```
 
 ### mac osx
-安装```clang```最新版:
+安装```LLVM``` 9.0+版本:
 
-1. 安装clang,等待时间较长
-```shell
-brew install --with-toolchain llvm
-```
-
-2. 添加bash路径
-```shell
-vim ~/.bash_profile
-export PATH="/usr/local/opt/llvm/bin:$PATH"
-source ~/.bash_profile
-```
-
-3. 查看库和头文件搜索目录
-```shell
-clang -Xlinker -v
-clang++ -E -x c++ - -v < /dev/null
-```
-4. 对比第三步，检查是否需要添加**软连接**
-- 查看```/usr/local/include``` 是否为空，如果为空添加如下软连接
-```shell
-rm -rf /usr/local/include
-sudo ln -s /Library/Developer/CommandLineTools/SDKs/MacOSX10.14.sdk/usr/include /usr/local
-```
-
-- 查看```/usr/local/lib``` 是否为空，如果为空添加如下软连接
-```shell
-rm -rf /usr/local/lib
-sudo ln -s /usr/local/opt/llvm/lib /usr/local
-```
+MacOsX中Clang与LLVM版本对应关系
+https://en.wikipedia.org/wiki/Xcode#Xcode_7.0_-
 
 ## 编译
 
