@@ -23,10 +23,10 @@ moon -f file.lua
 ```json
 [
     {
-        "sid": 1,
-        "name": "game_#sid",
+        "node": 1,
+        "name": "game_#node",
         "log_level": "DEBUG",
-        "log": "log/#sid-#date.log",
+        "log": "log/#node-#date.log",
         "bootstrap": "game_main.lua",
         "params": {
             "outer_host": "0.0.0.0",
@@ -34,10 +34,10 @@ moon -f file.lua
         }
     },
     {
-        "sid": 2,
-        "name": "game_#sid",
+        "node": 2,
+        "name": "game_#node",
         "log_level": "DEBUG",
-        "log": "log/#sid-#date.log",
+        "log": "log/#node-#date.log",
         "bootstrap": "game_main.lua",
         "params": {
             "outer_host": "0.0.0.0",
@@ -45,10 +45,10 @@ moon -f file.lua
         }
     },
     {
-        "sid": 3,
-        "name": "game_#sid",
+        "node": 3,
+        "name": "game_#node",
         "log_level": "DEBUG",
-        "log": "log/#sid-#date.log",
+        "log": "log/#node-#date.log",
         "bootstrap": "game_main.lua",
         "params": {
             "outer_host": "0.0.0.0",
@@ -56,10 +56,10 @@ moon -f file.lua
         }
     },
     {
-        "sid": 1001,
-        "name": "center_#sid",
+        "node": 1001,
+        "name": "center_#node",
         "log_level": "DEBUG",
-        "log": "log/#sid-#date.log",
+        "log": "log/#node-#date.log",
         "bootstrap": "center_main.lua",
         "params": {
             "outer_host": "0.0.0.0",
@@ -73,8 +73,8 @@ moon -f file.lua
 
 属性名 | 数据类型 | 默认值 | 说明 | 其他 
 -- | :-: | :-:| :-: | -: 
-sid | int|必须配置| 服务器id | 其他属性配置可以使用`#sid`替代具体值。**不能重复**。
-name | string|必须配置| 服务器名 | 示例 如：sever_#sid
+node | int|必须配置| 服务器id | 其他属性配置可以使用`#node`替代具体值。**不能重复**。
+name | string|必须配置| 服务器名 | 示例 如：sever_#node
 thread | int| cpu核心数 | worker线程数 | 
 log | string|  | 日志文件路径 | 如：logpath/#sid_#date.log #date当前日期。 **为空时将不再写日志文件，只在控制台输出**。
 loglevel | string| DEBUG | 日志等级 | 可选 DEBUG，INFO，WARN，ERROR
@@ -93,7 +93,11 @@ moon -c config.json -r 1001 #启动center1
 - bootstrap启动脚本格式
 ```lua
 -- Define lua module search dir, all services use same lua search path
-local path = "../lualib/?.lua;../service/?.lua;" -- Append your lua search path
+local path = table.concat({
+    "moon/lualib/?.lua",
+    "tools/?.lua",
+    -- Append your lua search path
+},";") 
 
 package.path = path .. package.path
 
@@ -104,7 +108,7 @@ moon.set_env("PATH", string.format("package.path='%s'..package.path", path))
 
 ---以上代码使固定格式
 
----获取配置中的参数
+---获取config.json配置中的参数
 local params = json.decode(moon.get_env("PARAMS"))
 
 local services = {
@@ -133,7 +137,7 @@ moon.async(function()
         local addr = moon.new_service(service_type, conf, unique, threadid)
         ---如果创建服务失败，立刻退出进程
         if 0 == addr then
-            moon.exit(-100)
+            moon.exit(-1)
             return
         end
         table.insert(addrs, addr)

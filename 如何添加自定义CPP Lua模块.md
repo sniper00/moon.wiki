@@ -18,7 +18,7 @@ end)
 **更多编译选项参考premake5.lua中的其它项目，或者参考[premake wiki](https://github.com/premake/premake-core/wiki)**
 
 3. 修改moon-src/moon.cpp，添加代码
-```
+```cpp
 void open_custom_libraries(lua_State* L)
 {
     /*其它已经加载的模块*/
