@@ -99,12 +99,12 @@ local path = table.concat({
     -- Append your lua search path
 },";") 
 
-package.path = path .. package.path
+package.path = path..";"
 
 local moon = require("moon")
 local json = require("json")
 
-moon.set_env("PATH", string.format("package.path='%s'..package.path", path))
+moon.set_env("PATH", string.format("package.path='%s'", path))
 
 ---以上代码使固定格式
 
