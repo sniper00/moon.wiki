@@ -95,7 +95,6 @@ moon -c config.json -r 1001 #启动center1
 -- Define lua module search dir, all services use same lua search path
 local path = table.concat({
     "moon/lualib/?.lua",
-    "tools/?.lua",
     -- Append your lua search path
 },";") 
 
