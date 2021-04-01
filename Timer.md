@@ -5,14 +5,12 @@
 这种模式的定时器，可以获得定时器ID,方便取消定时器。
 
 ```lua
-local count = 10
-local timerid = moon.repeated(1000, count, function()
-    print("repeate 10 times timer tick",count)
-    count = count - 1
+local timerid = moon.timeout(1000, function()
+    error("should not run")
 end)
 
 ---移除定时器
--- moon.remove_timer(timerid)
+moon.remove_timer(timerid)
 
 ```
 
