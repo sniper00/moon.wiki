@@ -20,8 +20,12 @@
 ### 创建唯一服务
 
 ```lua
-    --- unique = true
-    moon.new_service(service_type, conf, unique, threadid)
+    local conf = {
+        name = "servicename",
+        file = "abc.lua",
+        unique = true
+    }
+    moon.new_service(service_type, conf)
 ```
 
 ### 唯一服务退出
@@ -63,8 +67,11 @@
 创建普通服务
 
 ```lua
-    --- unique = false
-    moon.new_service(service_type, conf, unique, threadid)
+    local conf = {
+        name = "servicename",
+        file = "abc.lua",
+    }
+    moon.new_service(service_type, conf)
 ```
 
 
