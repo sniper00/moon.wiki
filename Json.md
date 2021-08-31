@@ -76,7 +76,7 @@ local integer_key_table = {
 }
 
 print("moonjson outout:", json.encode(integer_key_table))
---- moonjson outout:  {"1":"a","2":"b","5":"c"}
+--- moonjson outout:  {"1":"a","2":"b","100":"c"}
 ```
 
 这里就解决了encode无法区分`array`还是`hash`的问题。但decode时又有另一个问题：Json的key都是string类型，造成decode 后原本的lua integer-key 变成 string-key, 我使用了如下方案解决了这个问题：
