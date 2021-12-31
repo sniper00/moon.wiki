@@ -71,7 +71,8 @@
         name = "servicename",
         file = "abc.lua",
     }
-    moon.new_service(service_type, conf)
+    local addr = moon.new_service(service_type, conf)
+    ---自己保存映射关系
 ```
 
 
