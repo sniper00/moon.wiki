@@ -145,7 +145,10 @@ btw ，Lua 的 stack frame 并不一一对应 C 的 stack frame ，即并不是�
 
 # 参考
 
+https://blog.codingnow.com/2015/05/lua_c_api.html
+
 http://lua-users.org/wiki/ErrorHandlingBetweenLuaAndCplusplus
+
 http://www.knightsgame.org.uk/blog/2012/09/03/notes-on-luac-error-handling/
 
 
