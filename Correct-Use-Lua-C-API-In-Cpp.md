@@ -78,7 +78,7 @@ Microsoft Specific
 In Microsoft C++ code on Windows, longjmp uses the same stack-unwinding semantics as exception-handling code. It is safe to use in the same places that C++ exceptions can be raised. However, this usage is not portable, and comes with some important caveats.
 ```
 
-如果无法避免使用C编译的Lua，那就不要在触发Lua Error的地方创建CPP对象，编写这种代码通常需要非常消息。
+如果无法避免使用C编译的Lua，那就不要在触发Lua Error的地方创建CPP对象，编写这种代码通常需要非常小心。
 
 #### Memory Leak Example
 
