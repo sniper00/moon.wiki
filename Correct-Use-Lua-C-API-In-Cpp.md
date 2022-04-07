@@ -69,17 +69,6 @@ int main(int argc, char* argv []) {
 Lua使用C编译时，Lua使用`longjmp`处理异常，通常`longjmp`不会确保CPP对象的析构函数会被调用，这样就会造成内存-资源泄露。
 Cpp编译Lua时Lua会使用cpp的 `try catch`来处理异常。
 
-注意 *longjmp*不同平台行为并不一致，如windows平台：
-```
-https://docs.microsoft.com/en-us/cpp/c-runtime-library/reference/longjmp?view=msvc-170
-
-Microsoft Specific
-
-In Microsoft C++ code on Windows, longjmp uses the same stack-unwinding semantics as exception-handling code. It is safe to use in the same places that C++ exceptions can be raised. However, this usage is not portable, and comes with some important caveats.
-```
-
-如果无法避免使用C编译的Lua，那就不要在触发Lua Error的地方创建CPP对象，编写这种代码通常需要非常小心。
-
 #### Memory Leak Example
 
 ```cpp
@@ -96,6 +85,79 @@ In Microsoft C++ code on Windows, longjmp uses the same stack-unwinding semantic
 		return 0;
 	};
 ```
+
+注意 *longjmp*不同平台行为并不一致，如windows平台：
+```
+https://docs.microsoft.com/en-us/cpp/c-runtime-library/reference/longjmp?view=msvc-170
+
+Microsoft Specific
+
+In Microsoft C++ code on Windows, longjmp uses the same stack-unwinding semantics as exception-handling code. It is safe to use in the same places that C++ exceptions can be raised. However, this usage is not portable, and comes with some important caveats.
+```
+
+下面代码在windows平台会触发double free，估计是longjmp造成的undefined behavior
+
+```cpp
+#include "lua.hpp"
+#include <string>
+struct xstring
+{
+	std::string data_;
+
+	xstring(std::string&& d)
+		:data_(std::move(d))
+	{
+		printf("object create: %p\n", this);
+	}
+
+	~xstring()
+	{
+		printf("object delete: %p\n", this);
+	}
+
+	void append(std::string&& str)
+	{
+		data_.append(std::move(str));
+	}
+
+	const char* data() const
+	{
+		return data_.data();
+	}
+};
+
+int main(int, char* []) {
+	auto L = luaL_newstate();
+
+	auto protect_init = [](lua_State* L) -> int {
+		luaL_openlibs(L);
+
+		int r = LUA_OK;
+
+		{
+			xstring initialize = std::string("bad");
+			initialize.append("hello");
+			r = luaL_dostring(L, initialize.data());
+		}//let object destruct
+
+		if (r != LUA_OK)
+		{
+			return luaL_error(L, "initialize");
+		}
+		return 0;
+	};
+
+	lua_pushcfunction(L, protect_init);
+	if (lua_pcall(L, 0, 0, 0) != LUA_OK)
+	{
+		printf("error: %s\n", lua_tostring(L, -1));
+		return -1;
+	}
+	return 0;
+}
+```
+
+如果无法避免使用C编译的Lua，那就不要在触发Lua Error的地方创建CPP对象，编写这种代码通常需要非常小心。
 
 ### 3. 不要让CPP异常传播穿越Lua调用栈
 
