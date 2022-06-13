@@ -3,16 +3,16 @@
 moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以运行在worker线程中的所有`服务`都有网络通信的能力。框架为lua提供了基础的Socket API，为了方便游戏开发，封装了常用协议的(如websocket)，同时也支持编写自定义协议。
 
 现在支持三种模式：
-- `PTYPE_SOCKET` 2字节大端来表示数据长度的协议(这个数据长度不包含表示长度的2字节数据)。
-- `PTYPE_SOCKET_WS` websocket协议(现在只支持服务端)。
-- `PTYPE_TEXT` 网络库提供了相关接口可以编写自定义协议(框架自带的redis客户端就是用的这种模式)。
+- `PTYPE_SOCKET_TCP` 提供了tcp流式读写相关API(框架自带的redis客户端就是用的这种模式)。
+- `PTYPE_SOCKET_WS` Websocket协议
+- `PTYPE_SOCKET_MOON` 2字节大端来表示数据长度的协议(这个数据长度不包含表示长度的2字节数据)。
 
 客户端端想和服务器通信，只需要遵循这个分包协议，可以编写C/C++,C# ,lua,python等客户端。数据内容的格式可以自定义，如google protocol buffers 或者 json,或者自定义的协议。
 
 ## 使用Lua Socket API编写服务端
 
 ```lua
-local listenfd = socket.listen(host,port,moon.PTYPE_SOCKET)
+local listenfd = socket.listen(host,port,moon.PTYPE_SOCKET_MOON)
 socket.start(listenfd)--启动自动 accpet
 
 --注册网络事件
@@ -68,7 +68,7 @@ local function session_read( fd )
 end
 
 moon.async(function()
-    local fd,err = socket.connect(HOST,PORT,moon.PTYPE_TEXT)
+    local fd,err = socket.connect(HOST,PORT,moon.PTYPE_SOCKET_TCP)
     if not fd then
         print("connect failed", err)
         return
@@ -87,7 +87,7 @@ end)
 由于``asio``是完全异步的，一般来说单个线程处理一个服务器的网络收发是足够的，但有时需要多线程处理网络消息。Lua Socket API 提供了相应的功能，具体做法是：提前创建好服务，`accept`时从这个服务所在的worker申请`asio::ip::tcp::socket`对象,并和这个服务绑定，这样就可以把`accept`到的连接分散到不同线程中。
 
 ```lua
-local listenfd  = socket.listen(host,port,moon.PTYPE_SOCKET)
+local listenfd  = socket.listen(host,port,moon.PTYPE_SOCKET_MOON)
 local slave = {}
 moon.async(function()
 
