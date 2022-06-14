@@ -5,7 +5,27 @@ moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以
 现在支持三种模式：
 - `PTYPE_SOCKET_TCP` 提供了tcp流式读写相关API(框架自带的redis客户端就是用的这种模式)。
 - `PTYPE_SOCKET_WS` Websocket协议
-- `PTYPE_SOCKET_MOON` 2字节大端来表示数据长度的协议(这个数据长度不包含表示长度的2字节数据)。
+- `PTYPE_SOCKET_MOON` tcp协议 2Byte(big-endian)+Data, 数据帧:
+
+```
+                0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5
+                +-+-----------------------------+
+                |C|                             |
+                |H|                             |
+                |U|          Len(15)            |
+                |N|                             |
+                |K|                             |
+                +-+-----------------------------+
+                :                               |
+                +             Data...           |
+                |                               |
+                +-------------------------------+
+```
+
+- - Len 不包括头部2字节
+- - CHUNK 长度为1bit,表示是否为被切片的包,如果遇到CHUNK为1的包
+    需要继续读取直到CHUNK为0的包，把他们拼接到一起才是一个完整的数据包。
+
 
 客户端端想和服务器通信，只需要遵循这个分包协议，可以编写C/C++,C# ,lua,python等客户端。数据内容的格式可以自定义，如google protocol buffers 或者 json,或者自定义的协议。
 
@@ -84,7 +104,7 @@ end)
 `socket.connect`第三个参数表示协议类型。
 
 ## 多线程与Lua Socket API
-由于``asio``是完全异步的，一般来说单个线程处理一个服务器的网络收发是足够的，但有时需要多线程处理网络消息。Lua Socket API 提供了相应的功能，具体做法是：提前创建好服务，`accept`时从这个服务所在的worker申请`asio::ip::tcp::socket`对象,并和这个服务绑定，这样就可以把`accept`到的连接分散到不同线程中。
+对于游戏业务来说，一般来说单个线程处理一个进程的网络收发是足够的，但有时需要多线程处理网络消息。Lua Socket API 提供了相应的功能，具体做法是：提前创建好服务，`accept`时从这个服务所在的worker申请`asio::ip::tcp::socket`对象,并和这个服务绑定，这样就可以把`accept`到的连接分散到不同线程中。
 
 ```lua
 local listenfd  = socket.listen(host,port,moon.PTYPE_SOCKET_MOON)
@@ -92,7 +112,7 @@ local slave = {}
 moon.async(function()
 
     for _=1,servicenum do
-        local sid = moon.co_new_service("lua",{name="slave",file="network_benchmark.lua"})
+        local sid = moon.new_service("lua",{name="slave",file="network_benchmark.lua"})
         table.insert(slave,sid)
     end
 
