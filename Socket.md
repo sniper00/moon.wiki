@@ -33,28 +33,30 @@ moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以
 
 ```lua
 local listenfd = socket.listen(host,port,moon.PTYPE_SOCKET_MOON)
-socket.start(listenfd)--启动自动 accpet
+socket.start(listenfd)--auto accept
 
 --注册网络事件
 socket.on("accept",function(fd, msg)
-    print("accept ", fd, msg:bytes())
-    --socket.settimeout(fd, 10)
+    print("accept ", fd, moon.decode(msg, "Z"))
+    socket.settimeout(fd, 10)
+    --socket.setnodelay(fd)
+    --socket.set_enable_chunked(fd, "w")
 end)
 
 socket.on("message",function(fd, msg)
-    socket.write(fd, msg:bytes())
+    socket.write(fd, moon.decode(msg, "Z"))
 end)
 
 socket.on("close",function(fd, msg)
-    print("close ", fd, msg:bytes())
+    print("close ", fd, moon.decode(msg, "Z"))
 end)
 
 socket.on("error",function(fd, msg)
-    print("error ", fd, msg:bytes())
+    print("error ", fd, moon.decode(msg, "Z"))
 end)
 ```
 
-可见Socket API 的使用与我们常规的socket编程非常类似，并且有一定程度的简化。`socket.listen`第三个参数表示协议类型。
+Socket API的使用与常规的socket编程非常类似，并且有一定程度的简化。
 
 ## 使用Lua Socket API编写客户端
 下面的代码完全是异步，采用协程封装，编写起来像同步代码一样。
