@@ -209,7 +209,7 @@ Moon没有直接提供Https支持，建议使用Nginx代理，Nginx更加简单�
 
 - HttpClient http转https 正向代理配置
 
-保存为 `https_forward_proxy.conf` 放到 `/etc/nginx/conf.d/` 目录下
+新建 `https_forward_proxy.conf` 保存到 `/etc/nginx/conf.d/` 目录下
 
 ```conf
 server {
@@ -241,7 +241,9 @@ server {
 
 - HttpServer https转http 反向代理
 
-证书需要自己生成
+新建文件 `https_reverse_proxy.conf` 保存到 `/etc/nginx/conf.d/` 目录下
+
+注意:证书需要自己生成
 
 ```conf
  server {
