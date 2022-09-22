@@ -11,7 +11,7 @@
 There is some options for start the process:
 
 - thread: Worker thread number, default value is result of `std::thread::hardware_concurrency()`
-- enable_console: Is show console log, default value is `true`
+- enable_stdout: Is show console log, default value is `true`
 - logfile: Log file path-name, default value is empty and not write logfile.
 - loglevel: Log level, default value is `DEBUG`. options `DEBUG`,`INFO`,`WARN`,`ERROR`
   
@@ -24,7 +24,7 @@ if _G["__init__"] then
     local arg = ... --- command line args
     return {
         thread = 16,
-        enable_console = true,
+        enable_stdout = true,
         logfile = string.format("log/moon-%s-%s.log", arg[1], os.date("%Y-%m-%d-%H-%M-%S")),
         loglevel = 'DEBUG',
     }
@@ -44,7 +44,7 @@ if _G["__init__"] then
     local arg = ...
     return {
         thread = 16,
-        enable_console = true,
+        enable_stdout = true,
         logfile = string.format("log/moon-%s-%s.log", arg[1], os.date("%Y-%m-%d-%H-%M-%S")),
         loglevel = 'DEBUG',
     }
