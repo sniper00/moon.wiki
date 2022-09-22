@@ -113,5 +113,5 @@ end)
 
 ## more example
 
-**see example/config.json**
+**see example/main.lua**
 
