@@ -2,7 +2,7 @@
 
 现在游戏开发经常需要对接一些SDK,它们大多使用Http协议交互, Moon提供了简单的支持。
 
-- HttpServer
+### HttpServer
 
 ```lua
 local http_server = require("moon.http.server")
@@ -35,7 +35,7 @@ http_server.listen("127.0.0.1",8001)
 print("http_server start", "127.0.0.1",8001)
 ```
 
-- HttpClient
+### HttpClient
 
 ```lua
 moon.async(function ()
@@ -64,7 +64,7 @@ end)
 
 ```
 
-- 静态文件服务器
+### 静态文件服务器
 
 Moon对静态文件服务器提供了有限的支持，主要用来做一些简单的后台管理网站，采用进程启动时加载所有静态文件，而不是请求时动态读取。
 
@@ -72,11 +72,11 @@ Moon对静态文件服务器提供了有限的支持，主要用来做一些简�
 http_server.static("/www")
 ```
 
-# Https
+## Https
 
 Moon没有直接提供Https支持，建议使用Nginx代理，Nginx更加简单，专业和高效。
 
-- HttpClient http转https 正向代理配置
+### HttpClient `http`转`https`正向代理配置
 
 新建 `https_forward_proxy.conf` 保存到 `/etc/nginx/conf.d/` 目录下
 
@@ -108,7 +108,7 @@ server {
     end)
 ```
 
-- HttpServer https转http 反向代理
+### HttpServer `https`转`http`反向代理
 
 新建文件 `https_reverse_proxy.conf` 保存到 `/etc/nginx/conf.d/` 目录下
 
