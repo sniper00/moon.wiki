@@ -14,18 +14,18 @@ http_server.error = function(fd, err)
     print("http server fd",fd," disconnected:",  err)
 end
 
-http_server.on("/get",function(request, response)
+http_server.on("/test_get",function(request, response)
     print_r(request.parse_query(),"GET")
     response:write_header("Content-Type","text/plain")
     response:write("GET:Hello World")
 end)
 
-http_server.on("/post",function(request, response)
+http_server.on("/test_post",function(request, response)
     response:write_header("Content-Type","text/plain")
     response:write("POST:Hello World/home")
 end)
 
-http_server.on("/postform",function(request, response)
+http_server.on("/test_postform",function(request, response)
     print_r(request.parse_form(),"POST_FORM")
     response:write_header("Content-Type","text/plain")
     response:write("POST_FROM:Hello World/home")
@@ -39,19 +39,19 @@ print("http_server start", "127.0.0.1",8001)
 
 ```lua
 moon.async(function ()
-    httpc.get("127.0.0.1:8001", {
-        path = "/get?a=1&b=2",
+    local response = httpc.get("127.0.0.1:8001", {
+        path = "/test_get?a=1&b=2",
         keepalive = 300
     })
 
-    httpc.post("127.0.0.1:8001","Hello Post", {
-        path = "/post",
+    local response = httpc.post("127.0.0.1:8001","Hello Post", {
+        path = "/test_post",
         keepalive = 300
     })
 
     local form = {username="wang",passwd="456",age=110}
-    httpc.postform("127.0.0.1:8001", form, {
-        path = "/postform",
+    local response = httpc.postform("127.0.0.1:8001", form, {
+        path = "/test_postform",
         keepalive = 300
     })
 
