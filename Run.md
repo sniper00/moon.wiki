@@ -111,7 +111,4 @@ moon.shutdown(function()
 end)
 ```
 
-## more example
-
-**see example/main.lua**
 
