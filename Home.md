@@ -51,7 +51,7 @@ class message{
 
 ```lua
 moon.async(function()
-    local res,err = moon.co_call("lua",other_service_id,"func_add",1,2)
+    local res,err = moon.call("lua",other_service_id,"func_add",1,2)
     if not res then
         print(err)
     else
@@ -92,7 +92,7 @@ local PTYPE_CLIENT = 100 --建议大于100(1-255), 避免与内置定义冲突
 moon.register_protocol({
 	name = "client",
 	PTYPE = PTYPE_CLIENT,
-	pack = function(...) --可选,发送消息时会调用(moon.send, moon.co_call)
+	pack = function(...) --可选,发送消息时会调用(moon.send, moon.call)
 		-- body
 	end,
 	unpack = function(sz, len) --可选,收到消息时会调用
@@ -166,7 +166,7 @@ end
 
 2. 使用Lua协程取代回调函数
 
-moon.co_call 和 moon.response 组合
+moon.call 和 moon.response 组合
 - 发送者：生成一个唯一ID,创建一个协程，并保存ID-协程的映射。 发送消息，把协程ID同时发送给接收者，然后挂起协程。 
 - 接收者：收到消息处理完逻辑，把 处理结果 和收到的协程ID 返回给发送者。
 - 发送者：注册一个总的回调函数， 收到结果数据，根据协程ID唤醒协程。
@@ -176,7 +176,7 @@ moon.co_call 和 moon.response 组合
 --moon.async 实际上是创建一个协程
 moon.async(function()
     --像另一个服务发送请求，并使用协程等待调用结果，不需要再注册回调函数
-    local result = moon.co_call('lua', serviceid,"ADD",1,2)
+    local result = moon.call('lua', serviceid,"ADD",1,2)
     print(result)
 end)
 ```
@@ -214,7 +214,7 @@ moon中的服务是线程调度的最小单元。Lua Service用一个LuaVM表示
 
 ```lua
 moon.async(function()
-    local id = moon.new_service("lua", {
+    local id = moon.new_service({
         name = "worldmap",
         file = "worldmap.lua",
         unique = true --唯一服务标识
@@ -225,7 +225,7 @@ end)
 
 ```lua
 moon.async(function()
-    local id = moon.new_service("lua", {
+    local id = moon.new_service({
         name = "worldmap",
         file = "worldmap.lua",
         unique = true,
@@ -307,7 +307,7 @@ end)
 
 ```lua
 moon.async(function()
-    local id = moon.new_service("lua", {
+    local id = moon.new_service({
         name = "worldmap",
         file = "worldmap.lua",
         unique = true,

@@ -75,22 +75,21 @@ local services = {
             host = "127.0.0.1",
             port = 6379,
             timeout = 1000,
-            poolsize = 4
+            poolsize = 4,
+            threadid = 1,
         },
         {
             unique = true,
             name = "call_redis_service",
             file = "start_by_config/call_redis_service.lua"
+            threadid = 2
         }
 }
 
 local addrs = {}
 moon.async(function()
     for _, conf in ipairs(services) do
-        local service_type = conf.service_type or "lua"
-        local unique = conf.unique or false
-        local threadid = conf.threadid or 0
-        local addr = moon.new_service(service_type, conf, unique, threadid)
+        local addr = moon.new_service(conf)
         --- if create service failed, we should terminate process
         if 0 == addr then
             moon.exit(-1)

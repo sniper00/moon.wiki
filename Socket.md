@@ -114,7 +114,7 @@ local slave = {}
 moon.async(function()
 
     for _=1,servicenum do
-        local sid = moon.new_service("lua",{name="slave",file="network_benchmark.lua"})
+        local sid = moon.new_service({name="slave",file="network_benchmark.lua"})
         table.insert(slave,sid)
     end
 
