@@ -10,11 +10,11 @@ moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以
 ```
                  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5
                 +-+-----------------------------+
-                |C|                             |
-                |H|                             |
-                |U|          Len(15)            |
-                |N|                             |
-                |K|                             |
+                |                               |
+                |                               |
+                |             Len(16bit)           |
+                |                               |
+                |                               |
                 +-+-----------------------------+
                 :                               |
                 +             Data...           |
@@ -23,8 +23,63 @@ moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以
 ```
 
 - - Len 不包括头部2字节
-- - CHUNK 长度为1bit,表示是否为被切片的包,如果遇到CHUNK为1的包
-    需要继续读取直到CHUNK为0的包，把他们拼接到一起才是一个完整的数据包。
+- - 默认支持最大 65534 大小的数据包, 对于moon可以使用`socket.set_enable_chunked(fd, "w")`设置标记允许对超过这个长度的数据包进行分包 r:表示读, w:表示写。
+- - 如果客户端需要对接该协议可以参考如下代码
+
+```lua
+local MESSAGE_CONTINUED_FLAG = 65535
+
+local function send_message(fd,data)
+    if not fd then
+        return false
+    end
+    local len = #data
+    local onesize = 0
+    local offset = 0
+    repeat
+        if len >= MESSAGE_CONTINUED_FLAG then --需要分包
+            onesize = MESSAGE_CONTINUED_FLAG
+        else
+            onesize = len
+        end
+        socket.write(fd, string.pack(">H",onesize)..string.sub(data, offset+1, offset + onesize))
+        offset = offset + onesize
+        len = len - onesize
+        --print("write", onesize, "left", len, "offset", offset)
+    until len == 0
+
+    if onesize == MESSAGE_CONTINUED_FLAG then --这里注意，如果数据大小刚好是65535的倍数，则需要发送一个header=0的数据包，表示分包结束
+        socket.write(fd, string.pack(">H", 0))
+        --print("write", 0)
+    end
+end
+
+local function read_message( fd )
+    if not fd then
+        return false
+    end
+
+    local message = {}
+    repeat
+        local data,err = socket.read(fd, 2)
+        if not data then
+            print(fd,"fd read error",err)
+            return false
+        end
+        local len = string.unpack(">H",data)
+        local data2,err2 = socket.read(fd, len)
+        if not data2 then
+            print(fd,"fd read error",err2)
+            return false
+        end
+        message[#message+1] = data2
+        --print("recv", len)
+    until len<MESSAGE_CONTINUED_FLAG --等于65535的包，都是拆分的包，需要全部读完后再合并
+
+    return table.concat(message)
+end
+```
+
 
 
 客户端端想和服务器通信，只需要遵循这个分包协议，可以编写C/C++,C# ,lua,python等客户端。数据内容的格式可以自定义，如google protocol buffers 或者 json,或者自定义的协议。
