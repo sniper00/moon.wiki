@@ -282,7 +282,7 @@ local rooms = {}
 
 moon.async(function()
     for i=1,100 do
-        local addr = moon.new_service(service_type,{
+        local addr = moon.new_service({
             name = "room",
             file = "room.lua",
         })
