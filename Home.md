@@ -45,7 +45,7 @@ class message{
 
 对于网络消息`sender`表示`socket fd`, 定时器消息`sender`表示`timerid`, 广播消息`sender=0` 其它情况就是发送者服务id。
 
-消息的数据分为 **消息头**和**数据部分**，**消息头**是可选部分，需要携带额外信息时可以用它来保存，例如**场景服务**内某个玩家释放了技能，通过**网关服务**进行广播，为了广播优化共享同一个消息数据，把接收者uid放到消息头部分，避免了多次序列化的开销。
+消息的`数据`根据不同的`type_`会进行对应的编码,逻辑层常用到的是lua编码,是对lua对象的一种序列化方式。
 
 **sessionid** 用于请求回应模式，方便像写同步代码一样写异步。有时我们发送一条消息，并希望得到消息的处理结果：发送消息时附带一个sessionid,并绑定一个lua协程，对方收到后把sessionid发送回来，触发协程resume。如下面代码，假设`other_service_id`所代表的服务提供了`func_add`函数：
 
@@ -115,8 +115,6 @@ moon.register_protocol({
         ---'R' message:receiver()
         ---
         ---'E' message:sessionid()
-        ---
-        ---'H' message:header()
         ---
         ---'Z' message:bytes()
         ---
