@@ -36,7 +36,6 @@ class message{
         uint32_t sender_ = 0;//发送者服务id
         uint32_t receiver_ = 0;//接收者服务id
         int32_t sessionid_ = 0;//session
-        std::unique_ptr<std::string> header_;//消息头
         std::shared_ptr<moon::buffer> data_;//消息数据
 }
 ```
