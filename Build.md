@@ -2,7 +2,7 @@
 ## 安装C++17编译器
 
 ### windows
-安装 Visual Studio 2022。
+安装 Visual Studio 2022 最新版。
 
 ### centos
 - 安装```GCC 9.3```
