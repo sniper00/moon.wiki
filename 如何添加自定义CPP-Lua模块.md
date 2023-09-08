@@ -11,3 +11,5 @@ void open_custom_libraries(lua_State* L)
 }
 ```
 
+3. 使用premake重新生成工程文件
+
