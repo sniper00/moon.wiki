@@ -1,11 +1,3 @@
----
-title: moon_game_server
-date: 2023-07-20 20:12:39
-tags: moon,game-server
----
-
-
-
 ## 1. moon介绍
 
 `moon`是一个使用`Actor`模型实现的轻量级在线游戏服务器框架，遵循`Keep it simple, stupid`原则, 使用少量的核心代码实现了`Actor`的调度和`Lua`层`API`的封装。一个线程可以拥有1-N个`Lua Service`，它们使用消息队列进行通信。对于游戏服务器开发，`moon`提供了许多有用的功能：
