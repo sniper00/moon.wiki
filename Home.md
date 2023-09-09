@@ -563,7 +563,7 @@ print(moon.call("lua", id, "HELLO"))
 
 ### 5.3 用于发送消息的API
 
-### 5.3.1 `moon.send`向服务发送消息
+#### 5.3.1 `moon.send`向服务发送消息
 
 ```lua
     ---
@@ -573,7 +573,7 @@ print(moon.call("lua", id, "HELLO"))
     moon.send(PTYPE, receiver, ...)
 ```
 
-### 5.3.2 `moon.raw_send`向服务发送原始消息
+#### 5.3.2 `moon.raw_send`向服务发送原始消息
 
 ```lua
     ---向指定服务发送消息, 不会调用对应的`pack`函数。
@@ -584,7 +584,7 @@ print(moon.call("lua", id, "HELLO"))
     moon.raw_send(PTYPE, receiver, data, sessionid)
 ```
 
-### 5.3.3 `moon.call`向某个服务发起调用并获得返回值
+#### 5.3.3 `moon.call`向某个服务发起调用并获得返回值
 
 ```lua
     --- 向目标服务发送消息, 然后等待返回值, 接收方必须调用`moon.response`返回结果
@@ -598,7 +598,7 @@ print(moon.call("lua", id, "HELLO"))
     moon.call(PTYPE, receiver, ...)
 ```
 
-### 5.3.4 `moon.response`响应`moon.call`调用
+#### 5.3.4 `moon.response`响应`moon.call`调用
 ```lua
     --- 用来响应moon.call的请求
     ---@param PTYPE string @protocol type
@@ -890,7 +890,7 @@ moon.async(fn, ...)
 **想要设置启动选项，必须在启动脚本第一行开始编写如下代码**:
 
 ```lua
----__init__---
+---__init__--- 这一行是固定格式, 用于标记启动脚本是否有设置启动选项
 if _G["__init__"] then
     local arg = ... --- command line args
     return {
@@ -1020,12 +1020,12 @@ end)
 
 ### 7.3 节点(进程)间通信
 
-节点间通信主要用到 `cluster` 的两个API:
+对于搭建分布式游戏服务器，就需要节点间通信。moon对节点间通信做了简单的封装，能满足大部分需求。节点间通信主要用到 `cluster` 的两个API:
 
 ```lua
     ---向指定节点的唯一服务发送消息, 无返回值, 如果网络或其它原因造成消息不可达，消息会被丢弃
     cluster.send(receiver_node, receiver_sname, ...)
-    ---向指定节点的唯一服务发起RPC调用, 一定会得到返回值，可以检测返回值判断执行是否成功
+    ---向指定节点的唯一服务发起RPC调用, 不管成功和失败一定会得到返回值，可以检测返回值判断执行是否成功
     cluster.call(receiver_node, receiver_sname, ...)
 ```
 
