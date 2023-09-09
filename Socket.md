@@ -20,7 +20,7 @@ moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以
 - `socket.close`
 - `socket.getaddress`
 
-现在支持三种模式(每种协议都标注了特有的socket api)：
+现在支持三种协议(每种协议都标注了特有的socket api)：
 - `PTYPE_SOCKET_TCP` 提供了tcp流式读写相关API, 主要用于解析自定义协议, moon中的数据库client驱动和http-server,http-client都是使用它编写的。
 - - `socket.read`
 - `PTYPE_SOCKET_WS` Websocket协议
