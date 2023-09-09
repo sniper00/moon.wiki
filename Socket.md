@@ -2,11 +2,33 @@
 
 moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以运行在worker线程中的所有`服务`都有网络通信的能力。框架为lua提供了基础的Socket API，为了方便游戏开发，封装了常用协议的(如websocket)，同时也支持编写自定义协议。
 
-现在支持三种模式：
-- `PTYPE_SOCKET_TCP` 提供了tcp流式读写相关API(框架自带的redis客户端就是用的这种模式)。
-- `PTYPE_SOCKET_WS` Websocket协议
-- `PTYPE_SOCKET_MOON` tcp协议 2Byte(big-endian)+Data, 数据帧:
+## TCP
 
+**moon中socket api 都是异步的(除非有特殊标识)**, 通用API有:
+
+- `socket.listen`
+- - `socket.start` 自动循环accept
+- `socket.accept`
+- `socket.connect`
+- `socket.sync_connect` 同步连接
+- `socket.write` 可以发送字符串, 或者buffer指针
+- `socket.write_message` 直接发送message指针, 减少拷贝
+- `socket.write_then_close` 发送完毕后, 关闭连接
+- `socket.settimeout`
+- `socket.setnodelay`
+- `socket.set_send_queue_limit` 流量控制
+- `socket.close`
+- `socket.getaddress`
+
+现在支持三种模式(每种协议都标注了特有的socket api)：
+- `PTYPE_SOCKET_TCP` 提供了tcp流式读写相关API, 主要用于解析自定义协议, moon中的数据库client驱动和http-server,http-client都是使用它编写的。
+- - `socket.read`
+- `PTYPE_SOCKET_WS` Websocket协议
+- - `socket.write_text` `socket.write_ping` `socket.write_pong`
+- - `socket.wson` 注册websocket网络消息回调
+- `PTYPE_SOCKET_MOON` tcp协议 2Byte(big-endian)+Data, 常用作网关协议, 更加高效, 数据帧:
+- - `socket.on` 注册网络消息回调
+- - `socket.set_enable_chunked`
 ```
                  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5
                 +-+-----------------------------+
@@ -84,7 +106,7 @@ end
 
 客户端端想和服务器通信，只需要遵循这个分包协议，可以编写C/C++,C# ,lua,python等客户端。数据内容的格式可以自定义，如google protocol buffers 或者 json,或者自定义的协议。
 
-## 使用Lua Socket API编写服务端
+### 使用Lua Socket API编写服务端
 
 ```lua
 local listenfd = socket.listen(host,port,moon.PTYPE_SOCKET_MOON)
@@ -113,7 +135,7 @@ end)
 
 Socket API的使用与常规的socket编程非常类似，并且有一定程度的简化。
 
-## 使用Lua Socket API编写客户端
+### 使用Lua Socket API编写客户端
 下面的代码完全是异步，采用协程封装，编写起来像同步代码一样。
 ```lua
 local function send(fd,data)
@@ -160,7 +182,7 @@ end)
 ```
 `socket.connect`第三个参数表示协议类型。
 
-## 多线程与Lua Socket API
+### 多线程与Lua Socket API
 对于游戏业务来说，一般来说单个线程处理一个进程的网络收发是足够的，但有时需要多线程处理网络消息。Lua Socket API 提供了相应的功能，具体做法是：提前创建好服务，`accept`时从这个服务所在的worker申请`asio::ip::tcp::socket`对象,并和这个服务绑定，这样就可以把`accept`到的连接分散到不同线程中。
 
 ```lua
@@ -183,6 +205,15 @@ moon.async(function()
     end
 end)
 ```
+
+## UDP
+
+- `socket.udp`
+- `socket.sendto`
+- `socket.udp_connect`
+- `socket.make_endpoint`
+- `socket.close`
+
 
 
 
