@@ -1,3 +1,11 @@
+---
+title: moon_game_server
+date: 2023-07-20 20:12:39
+tags: moon,game-server
+---
+
+
+
 ## 1. moon介绍
 
 `moon`是一个使用`Actor`模型实现的轻量级在线游戏服务器框架，遵循`Keep it simple, stupid`原则, 使用少量的核心代码实现了`Actor`的调度和`Lua`层`API`的封装。一个线程可以拥有1-N个`Lua Service`，它们使用消息队列进行通信。对于游戏服务器开发，`moon`提供了许多有用的功能：
@@ -398,30 +406,49 @@ local conf = ...
 print_r(conf) --打印上面传递的服务配置
 ```
 
-## 5 消息设计
+## 5. 消息设计
 
-服务内部采用消息通信，通常是传递一个message指针，这样比进程间通信效率高得多，底层消息定义:
+服务内部采用消息通信，通常是传递一个message指针，这样比进程间通信效率高得多，底层消息结构:
 
 ```cpp
-class message{
-    private:
-        uint8_t type_ = 0;//消息类型
-        uint32_t sender_ = 0;//发送者服务id
-        uint32_t receiver_ = 0;//接收者服务id
-        int32_t sessionid_ = 0;//session
-        std::shared_ptr<moon::buffer> data_;//消息数据
+class message
+{
+    int8_t type;
+    uint32_t sender;
+    uint32_t receiver;
+    int32_t sessionid;
+    std::shared_ptr<buffer> data;
 }
 ```
 
-消息类型用于区分不同来源的消息，分别定制不同的编解码规则。
+- `type` 消息类型用于区分不同来源的消息，定制不同的**处理逻辑**, 内置的消息类型有:
 
-- `lua`类型的消息，采用了一种`lua`对象序列化的方式，常用于服务器内部通信。
+```lua
+    moon.PTYPE_SYSTEM = 1
+    moon.PTYPE_TEXT = 2
+    moon.PTYPE_LUA = 3
+    moon.PTYPE_ERROR = 4
+    moon.PTYPE_DEBUG = 5
+    moon.PTYPE_SHUTDOWN = 6
+    moon.PTYPE_TIMER = 7
+    moon.PTYPE_SOCKET_TCP = 8
+    moon.PTYPE_SOCKET_UDP = 9
+    moon.PTYPE_SOCKET_WS = 10
+    moon.PTYPE_SOCKET_MOON = 11
+    moon.PTYPE_INTEGER = 12
+```
 
-- 对于网络消息`sender`表示`socket fd`, 定时器消息`sender`表示`timerid`, 广播消息`sender=0` 其它情况就是发送者服务id。
+- - `PTYPE_LUA`类型的消息，采用了一种`lua`对象序列化的方式，常用于服务间通信。
 
-消息的`数据`根据不同的`type_`会进行对应的编码,逻辑层常用到的是lua编码,是对lua对象的一种序列化方式。
+- `sender` 消息的发送者
+- - 对于`PTYPE_LUA`类型的消息`sender`表示发送者的服务ID
+- - 对于`PTYPE_SOCKET_*`类型的消息`sender`表示`socket fd`, 
+- - 对于`PTYPE_TIMER`类型的消息`sender`表示`timerid`, 
+- - 其它类型的消息, 是为底层框架服务的, 对于使用者基本不需要关系
 
-**sessionid** 用于请求回应模式，方便像写同步代码一样写异步。有时我们发送一条消息，并希望得到消息的处理结果：发送消息时附带一个sessionid,并绑定一个lua协程，对方收到后把sessionid发送回来，触发协程resume。如下面代码，假设`other_service_id`所代表的服务提供了`func_add`函数：
+- `receiver`消息的接受者，主要用于服务间通信，表示接收者服务id
+
+- `sessionid`用于请求回应模式的lua协程封装, 有时我们发送一条消息，并希望得到消息的处理结果：发送消息时附带一个sessionid,并绑定一个lua协程，对方收到后把sessionid发送回来，触发协程`resume`。如下面代码，假设`other_service_id`所代表的服务提供了`func_add`函数：
 
 ```lua
 moon.async(function()
@@ -434,78 +461,32 @@ moon.async(function()
 end)
 ```
 
-### 5.1 服务间通信API
+- `data` 根据不同`type`消息类型编码后的数据。使用共享智能指针是为了发送数据给多个目标时减少拷贝。
 
-### 5.1.1 `moon.send`向服务发送消息
+### 5.1 消息类型注册
+
+**注意：内置的消息类型都已经自动注册过, 正常情况下无需再次注册**
+
+注册消息类型的API:
 
 ```lua
-    ---
-    ---向指定服务发送消息,消息内容会根据`PTYPE`类型调用对应的`pack`函数。
-    ---@param PTYPE string @protocol type. e. "lua"
-    ---@param receiver integer @receiver's service id
-    moon.send(PTYPE, receiver, ...)
+    moon.register_protocol(t)
 ```
 
-### 5.1.2 `moon.raw_send`向服务发送原始消息
-
+- 示例: 注册`PTYPE_LUA`类型的消息
 ```lua
-    ---向指定服务发送消息, 不会调用对应的`pack`函数。
-    ---@param PTYPE string @协议类型
-    ---@param receiver integer @接收者服务id
-    ---@param data? string|buffer_ptr @消息内容
-    ---@param sessionid? integer
-    moon.raw_send(PTYPE, receiver, data, sessionid)
-```
-
-### 5.1.2 `moon.call`向某个服务发起调用并获得返回值
-
-```lua
-    --- 向目标服务发送消息, 然后等待返回值, 接收方必须调用`moon.response`返回结果
-    ---  - 如果请求成功, 返回值为`moon.response(id, response, params...)`中`params`部分。
-    ---  - 如果请求失败, 返回false和错误消息字符串
-    ---@async
-    ---@param PTYPE string @protocol type
-    ---@param receiver integer @receiver service's id
-    ---@return ...
-    ---@nodiscard
-    moon.call(PTYPE, receiver, ...)
-```
-
-### 5.1.2 `moon.response`响应`moon.call`调用
-```lua
-    --- 用来响应moon.call的请求
-    ---@param PTYPE string @protocol type
-    ---@param receiver integer @receiver service's id
-    ---@param sessionid integer
-    moon.response(PTYPE, receiver, sessionid, ...)
-```
-
-### 5.2 消息注册
-
-#### 5.2.1 注册Lua消息类型的处理函数
-
-```lua
-
-local command = {}
-
-command.HELLO = function()
-    return "world"
-end
-
-moon.dispatch("lua", function(sender, session, cmd, ...)
-    local f = command[cmd]
-    if f then
-        f(...)
-    else
-        error(string.format("Unknown command %s", tostring(cmd)))
+moon.register_protocol {
+    name = "lua", --关联字符串名字,方便记忆
+    PTYPE = moon.PTYPE_LUA,
+    pack = moon.pack, --消息编码函数
+    unpack = moon.unpack, --消息解码函数
+    dispatch = function() --消息处理函数, 逻辑层一般需要调用 moon.dispatch 自定义消息处理函数
+        error("PTYPE_LUA dispatch not implemented")
     end
-end)
-
----其他服务
-print(moon.call("lua", id, "HELLO"))
+}
 ```
 
-#### 5.2.2 注册自定义的消息类型
+- 注册自定义的消息类型
 ```lua
 local PTYPE_CLIENT = 100 --建议大于100(1-255), 避免与内置定义冲突
 
@@ -523,7 +504,7 @@ moon.register_protocol({
 	end
 })
 
----如果需要自定义解析，需要设置israw = true, 常用于性能相关场合
+---如果需要自定义解析，需要设置israw = true, 这样就可以得到message指针, 常用于性能相关场合
 moon.register_protocol({
 	name = "client",
 	PTYPE = PTYPE_CLIENT,
@@ -554,12 +535,89 @@ moon.raw_dispatch("lua", function (m)
     ---根据需求获取
     print(moon.decode(msg,"C"))
 end)
-
 ```
 
-### 5.3 消息的发送和接收
+### 5.2 定义消息处理函数
 
-#### 5.3.1 回调方式
+```lua
+---设置指定协议类型的消息处理函数
+---@param PTYPE string
+---@param fn fun(sender:integer, session:integer, ...)
+moon.dispatch(PTYPE, fn)
+```
+
+- 定义`PTYPE_LUA`消息类型的处理函数
+
+```lua
+
+local command = {}
+
+command.HELLO = function()
+    return "world"
+end
+
+moon.dispatch("lua", function(sender, session, cmd, ...)
+    local f = command[cmd]
+    if f then
+        f(...)
+    else
+        error(string.format("Unknown command %s", tostring(cmd)))
+    end
+end)
+
+---其他服务
+print(moon.call("lua", id, "HELLO"))
+```
+
+### 5.3 用于发送消息的API
+
+### 5.3.1 `moon.send`向服务发送消息
+
+```lua
+    ---
+    ---向指定服务发送消息,消息内容会根据`PTYPE`类型调用对应的`pack`函数。
+    ---@param PTYPE string @protocol type. e. "lua"
+    ---@param receiver integer @receiver's service id
+    moon.send(PTYPE, receiver, ...)
+```
+
+### 5.3.2 `moon.raw_send`向服务发送原始消息
+
+```lua
+    ---向指定服务发送消息, 不会调用对应的`pack`函数。
+    ---@param PTYPE string @协议类型
+    ---@param receiver integer @接收者服务id
+    ---@param data? string|buffer_ptr @消息内容
+    ---@param sessionid? integer
+    moon.raw_send(PTYPE, receiver, data, sessionid)
+```
+
+### 5.3.3 `moon.call`向某个服务发起调用并获得返回值
+
+```lua
+    --- 向目标服务发送消息, 然后等待返回值, 接收方必须调用`moon.response`返回结果
+    ---  - 如果请求成功, 返回值为`moon.response(id, response, params...)`中`params`部分。
+    ---  - 如果请求失败, 返回false和错误消息字符串
+    ---@async
+    ---@param PTYPE string @protocol type
+    ---@param receiver integer @receiver service's id
+    ---@return ...
+    ---@nodiscard
+    moon.call(PTYPE, receiver, ...)
+```
+
+### 5.3.4 `moon.response`响应`moon.call`调用
+```lua
+    --- 用来响应moon.call的请求
+    ---@param PTYPE string @protocol type
+    ---@param receiver integer @receiver service's id
+    ---@param sessionid integer
+    moon.response(PTYPE, receiver, sessionid, ...)
+```
+
+### 5.4 消息的发送和接收
+
+#### 5.4.1 回调方式
 
 moon中服务间通信需要发送消息，这是个异步过程，通常是注册回调函数来处理逻辑，如：
 
@@ -588,9 +646,9 @@ command.ADD = function(sender, a,b)
 end
 ```
 
-#### 5.3.2 使用Lua协程取代回调函数
+#### 5.4.2 使用Lua协程取代回调函数
 
-moon.call 和 moon.response 组合
+`moon.call` 和 `moon.response` 组合
 - 发送者：生成一个唯一ID,创建一个协程，并保存ID-协程的映射。 发送消息，把协程ID同时发送给接收者，然后挂起协程。 
 - 接收者：收到消息处理完逻辑，把 处理结果 和收到的协程ID 返回给发送者。
 - 发送者：注册一个总的回调函数， 收到结果数据，根据协程ID唤醒协程。
@@ -1038,3 +1096,157 @@ node2.lua
 ```shell
 ./moon node1.lua 1
 ```
+
+## 工具
+
+### Lua table schema validate
+
+Lua作为脚本语言，数据类型是动态的，并且只有一种数据结构`table`，可以表示`HashTable`和`数组`，灵活性比较高。对于业务逻辑，在结构嵌套比较复杂的时候，编写代码时很容易写错，并且不易察觉
+，特别是需要落地的数据，通常需要比较严格地定义数据结构。moon提供了数据合法性检测库`lua_schema`，通过proto描述文件生成数据校验结构的方式，来校验逻辑中的指定的`table`结构，用于在开发期间，验证数据，提前发现错误。
+
+```proto
+syntax = "proto3";
+
+//特殊类型array_XXXX,用于代码提示,描述pb无法表达的结构 {[1]={1,2,3,4,5},[2]={1,2,3,4,5}}
+message array_int64
+{
+	repeated int64 data = 1;
+}
+
+message array_int32
+{
+	repeated int32 data = 1;
+}
+
+message ItemData
+{
+	int32 id = 1;//道具id
+	int64 count = 2;//道具数量
+	Reward reward = 3;//test nested
+}
+
+message UserData
+{
+	int64           uid              	 	= 1;	//玩家uid
+    string          name            	 	= 3;	//玩家名字
+    int32          level            	 	= 4;	//玩家等级
+    repeated ItemData itemlist	    = 5;   //玩家道具列表
+}
+
+message Reward
+{
+	int32 type = 1;//
+	int32 rewardtimes = 2;//
+	int32 buyrewardtimes = 3;//
+}
+```
+
+```lua
+local moon = require("moon")
+local schema = require("schema")
+local json = require("json")
+
+---加载根据proto生成的结构定义
+local proto_define = [[
+    {
+        "array_int64": {
+            "data": {
+                "container": "array",
+                "value_type": "int64",
+                "value_index": "1"
+            }
+        },
+        "UserData": {
+            "uid": {
+                "value_type": "int64",
+                "value_index": "2",
+                "comment": "玩家uid"
+            },
+            "name": {
+                "value_type": "string",
+                "value_index": "3",
+                "comment": "玩家名字"
+            },
+            "level": {
+                "value_type": "int32",
+                "value_index": "4",
+                "comment": "玩家等级"
+            },
+            "itemlist": {
+                "container": "object",
+                "key_type": "int32",
+                "value_type": "ItemData",
+                "value_index": "11",
+                "comment": "道具列表"
+            },
+            "taskrewardgetlist": {
+                "container": "object",
+                "key_type": "int32",
+                "value_type": "array_int64",
+                "value_index": "78",
+                "comment": "已领取任务奖励id缓存"
+            }
+        },
+        "ItemData": {
+            "id": {
+                "value_type": "int32",
+                "value_index": "1",
+                "comment": "道具id"
+            },
+            "count": {
+                "value_type": "int64",
+                "value_index": "2",
+                "comment": "道具数量"
+            },
+            "reward": {
+                "value_type": "Reward",
+                "value_index": "3",
+                "comment": "test"
+            }
+        },
+        "Reward": {
+            "type": {
+                "value_type": "int32",
+                "value_index": "1",
+                "comment": "怪物类型"
+            },
+            "rewardtimes": {
+                "value_type": "int32",
+                "value_index": "2",
+                "comment": "已奖励次数"
+            },
+            "buyrewardtimes": {
+                "value_type": "int32",
+                "value_index": "3",
+                "comment": "钻石购买已奖励次数"
+            }
+        }
+    }
+]]
+
+-- load once then shared by other services
+schema.load(json.decode(proto_define))
+
+print(pcall(schema.validate, "UserData", {name = 123}))
+print(pcall(schema.validate, "UserData", {level = 1.234}))
+print(pcall(schema.validate, "UserData", {taskrewardgetlist = {[1] = {1,2,3,false}}}))
+print(pcall(schema.validate, "UserData", {itemlist = {a ="123"}}))
+print(pcall(schema.validate, "UserData", {itemlist = {1,2,3}}))
+print(pcall(schema.validate, "UserData", {itemlist = {[1] = {a= 123}}}))
+print(pcall(schema.validate, "UserData", {itemlist = {[1] = {id= 123, count = 123, reward = {type = 123, buyrewardtimes= false, rewardtimes = 100}}}}))
+
+--[[
+2023-08-15 20:40:20.787 | :01000001 | INFO  | false     'UserData.name' string expected, got number, value '123'. trace: UserData.name  (example_proto_verify.lua:84)
+2023-08-15 20:40:20.787 | :01000001 | INFO  | false     'UserData.level' int32 expected, got number, value '1.234'. trace: UserData.level       (example_proto_verify.lua:85)
+2023-08-15 20:40:20.787 | :01000001 | INFO  | false     'array_int64.data.4' int64 expected, got boolean. trace: UserData.taskrewardgetlist.1.data.4    (example_proto_verify.lua:86)
+2023-08-15 20:40:20.787 | :01000001 | INFO  | false     'UserData.itemlist.$key' int32 expected, got string. trace: UserData.itemlist.a (example_proto_verify.lua:87)
+2023-08-15 20:40:20.788 | :01000001 | INFO  | false     'ItemData' table expected, got number. trace: UserData.itemlist.1       (example_proto_verify.lua:88)
+2023-08-15 20:40:20.788 | :01000001 | INFO  | false     Attemp to index undefined field: 'ItemData.a'. trace: UserData.itemlist.1.a     (example_proto_verify.lua:89)
+2023-08-15 20:40:20.788 | :01000001 | INFO  | false     'Reward.buyrewardtimes' int32 expected, got boolean, value 'false'. trace: UserData.itemlist.1.reward.buyrewardtimes    (example_proto_verify.lua:90) 
+]]
+```
+
+
+
+
+
