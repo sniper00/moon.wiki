@@ -7,7 +7,7 @@ moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以
 **moon中socket api 都是异步的(除非有特殊标识)**, 通用API有:
 
 - `socket.listen`
-- - `socket.start` 自动循环accept
+  - `socket.start` 自动循环accept
 - `socket.accept`
 - `socket.connect`
 - `socket.sync_connect` 同步连接
@@ -22,13 +22,13 @@ moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以
 
 现在支持三种协议(每种协议都标注了特有的socket api)：
 - `PTYPE_SOCKET_TCP` 提供了tcp流式读写相关API, 主要用于解析自定义协议, moon中的数据库client驱动和http-server,http-client都是使用它编写的。
-- - `socket.read`
+  - `socket.read`
 - `PTYPE_SOCKET_WS` Websocket协议
-- - `socket.write_text` `socket.write_ping` `socket.write_pong`
-- - `socket.wson` 注册websocket网络消息回调
+  - `socket.write_text` `socket.write_ping` `socket.write_pong`
+  - `socket.wson` 注册websocket网络消息回调
 - `PTYPE_SOCKET_MOON` tcp协议 2Byte(big-endian)+Data, 常用作网关协议, 更加高效, 数据帧:
-- - `socket.on` 注册网络消息回调
-- - `socket.set_enable_chunked`
+  - `socket.on` 注册网络消息回调
+  - `socket.set_enable_chunked`
 ```
                  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5
                 +-+-----------------------------+
@@ -44,9 +44,7 @@ moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以
                 +-------------------------------+
 ```
 
-- - Len 不包括头部2字节
-- - 默认支持最大 65534 大小的数据包, 对于moon可以使用`socket.set_enable_chunked(fd, "w")`设置标记允许对超过这个长度的数据包进行分包 r:表示读, w:表示写。
-- - 如果客户端需要对接该协议可以参考如下代码
+  `Len` 不包括头部2字节, 默认支持最大 `65534` 大小的数据包, 对于`moon`可以使用`socket.set_enable_chunked(fd, "w")`设置标记允许对超过这个长度的数据包进行分包 r:表示读,w:表示写。如果客户端需要对接该协议可以参考如下代码
 
 ```lua
 local MESSAGE_CONTINUED_FLAG = 65535
@@ -102,9 +100,7 @@ local function read_message( fd )
 end
 ```
 
-
-
-客户端端想和服务器通信，只需要遵循这个分包协议，可以编写C/C++,C# ,lua,python等客户端。数据内容的格式可以自定义，如google protocol buffers 或者 json,或者自定义的协议。
+客户端端想和服务器通信，只需要遵循这个分包协议，可以编写`C/C++`, `C#`, `lua`,python等客户端。数据内容的格式可以自定义，如`google protocol buffers`或者`json`,或者自定义的协议。
 
 ### 使用Lua Socket API编写服务端
 
