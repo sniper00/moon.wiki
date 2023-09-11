@@ -7,7 +7,6 @@ moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以
 **moon中socket api 都是异步的(除非有特殊标识)**, 通用API有:
 
 - `socket.listen`
-  - `socket.start` 自动循环accept
 - `socket.accept`
 - `socket.connect`
 - `socket.sync_connect` 同步连接
@@ -26,8 +25,10 @@ moon框架是多线程的，每个线程都有一个`asio::io_context`， 所以
 - `PTYPE_SOCKET_WS` Websocket协议
   - `socket.write_text` `socket.write_ping` `socket.write_pong`
   - `socket.wson` 注册websocket网络消息回调
+  - `socket.start` 配合`socket.wson`注册的网络事件回调, 自动循环accept
 - `PTYPE_SOCKET_MOON` tcp协议 2Byte(big-endian)+Data, 常用作网关协议, 更加高效, 数据帧:
   - `socket.on` 注册网络消息回调
+  - `socket.start` 配合`socket.on`注册的网络事件回调,  自动循环accept
   - `socket.set_enable_chunked`
 ```
                  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5
