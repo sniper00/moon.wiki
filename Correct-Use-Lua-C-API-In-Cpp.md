@@ -213,6 +213,8 @@ http://lua-users.org/wiki/ErrorHandlingBetweenLuaAndCplusplus
 
 http://www.knightsgame.org.uk/blog/2012/09/03/notes-on-luac-error-handling/
 
+https://groups.google.com/g/lua-l/c/mhKt6Yd1aQ0
+
 
 
 
