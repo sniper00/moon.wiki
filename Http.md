@@ -15,7 +15,7 @@ http_server.error = function(fd, err)
 end
 
 http_server.on("/test_get",function(request, response)
-    print_r(request.parse_query(),"GET")
+    print_r(request:parse_query(),"GET")
     response:write_header("Content-Type","text/plain")
     response:write("GET:Hello World")
 end)
@@ -26,7 +26,7 @@ http_server.on("/test_post",function(request, response)
 end)
 
 http_server.on("/test_postform",function(request, response)
-    print_r(request.parse_form(),"POST_FORM")
+    print_r(request:parse_form(),"POST_FORM")
     response:write_header("Content-Type","text/plain")
     response:write("POST_FROM:Hello World/home")
 end)
