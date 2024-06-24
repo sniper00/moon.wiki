@@ -100,6 +100,15 @@ server {
 ```
 
 ```lua
+    ---使用
+    moon.async(function ()
+        print_r(httpc.get("www.baidu.com:443"),{
+            proxy = "127.0.0.1:8443"
+        })
+    end)
+```
+
+```lua
 --httpsGoogle登录令牌认证
 local function GoogleTokenVerify(token, userId)
     
@@ -123,15 +132,6 @@ local function GoogleTokenVerify(token, userId)
 
     return 0
 end
-```
-
-```lua
-    ---使用
-    moon.async(function ()
-        print_r(httpc.get("www.baidu.com:443"),{
-            proxy = "127.0.0.1:8443"
-        })
-    end)
 ```
 
 ### HttpServer `https`转`http`反向代理
