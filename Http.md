@@ -100,6 +100,32 @@ server {
 ```
 
 ```lua
+--httpsGoogle登录令牌认证
+local function GoogleTokenVerify(token, userId)
+    
+    local url = string.format("https://oauth2.googleapis.com")
+    local response = httpc.get(url, {
+        path = string.format("/tokeninfo?id_token=%s", token),
+        proxy = "127.0.0.1:8443"
+    })
+    if response == nil or response.status_code ~= 200 or response.content == nil then 
+        return 1
+    end
+
+    local jsonStr = json.decode(response.content)
+    if jsonStr == nil then 
+        return 2
+    end
+
+    if jsonStr["sub"] == nil or jsonStr["sub"] ~= userId then 
+        return 3
+    end
+
+    return 0
+end
+```
+
+```lua
     ---使用
     moon.async(function ()
         print_r(httpc.get("www.baidu.com:443"),{
