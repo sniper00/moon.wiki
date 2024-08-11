@@ -5,13 +5,13 @@
 安装 Visual Studio 2022 最新版。
 
 ### centos
-- 安装```GCC 9.3```
+- 安装```GCC 11```
 ```shell
 yum install epel-release
 yum install centos-release-scl-rh
-yum install devtoolset-9-gcc devtoolset-9-gcc-c++
+yum install devtoolset-11-gcc devtoolset-11-gcc-c++
 # 若要在启动的时候就生效，可以放置到~/.bashrc之中即可
-source /opt/rh/devtoolset-9/enable
+source /opt/rh/devtoolset-11/enable
 ```
 
 - 安装```clang```
