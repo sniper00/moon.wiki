@@ -24,7 +24,7 @@
     - Lua RecastNavigation 寻路库
     - Lua zset 用于排行榜的库
 
-![image](https://github.com/sniper00/MoonNetLua/raw/master/image/01.png)
+![image](https://github.com/sniper00/MoonNetLua/raw/master/src/image/01.png)
 
 `moon`设计时希望能充分利用多核的优势，采用了单进程多线程模式。为了简化设计，使用`Asio`库作为网络和线程通信的基础组件，`Asio`是一个成熟的跨平台异步IO库，使我们不必关心平台相关的细节，把复杂度限制在可控的范围内。`moon`采用了`One Thread One IoContext`的线程调度模型，`Lua`服务作为`Actor`的载体，每个线程可以有一个或者多个`Lua Service`，这样的好处是可以实现独占线程服务和共享线程服务：
 
