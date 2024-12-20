@@ -34,7 +34,19 @@
 
 `moon`提供的核心功能就是创建服务，并为它提供一个进程内不重复的`ID`, 服务间可以互相发送消息, 每个服务可以注册消息回调，来接收发送给它的消息, 每个服务都是被消息驱动的, `定时器`也是一种消息。对于单个游戏服，推荐把业务逻辑尽量集中在同一个(节点)进程中, 按需求拆分不同的`服务`，这些服务协同工作构成单个游戏服务器节点进程，多个节点进程组成游戏服务器集群。服务间通信不必时刻关心对方是否还活着，通讯数据能否正确到达等问题。进程内的所有服务是同生共死的，对于游戏业务某个环节出了错都可能都是致命的，没必要把问题隐藏起来, 系统处于不完整状态可能会造成更大的损害。框架采用`Lua`编写逻辑代码`C++`编写少量核心库的开发方式，`Lua`作为脚本语言弥补了`C++`开发效率低，对于健壮性，采用`Lua`沙盒基本上能隔绝逻辑层的bug。
 
-`moon`在`Lua`层`API`的封装参考了`skynet`, 所以和`skynet`有许多相似的地方, 它们最大区别是的调度方式，`skynet`使用了调度队列和服务消息队列实现了近似均衡的调度，同一个服务可能会切换不同的线程间调度([One queue, many processors](https://tokio.rs/blog/2019-10-scheduler))。`moon`只拥有线程消息队列，服务可以独占或者共享线程，独占线程的服务可以有更高的`响应能力`，并且不受其他服务的影响([Many processors, each with their own run queue](https://tokio.rs/blog/2019-10-scheduler))。对于游戏业务，往往会出现难以拆分的热点服务, 如大地图战斗场景，这种服务的处理能力往往就是游戏服务器的上限，独占线程能最大发挥这种服务的性能。而服务切换不同的线程间调度，往往会降低响应能力，影响处理性能。
+`moon`在`Lua`层`API`的封装参考了`skynet`, 所以和`skynet`有许多相似的地方, 它们最大区别是的调度方式，`skynet`使用了调度队列和服务消息队列实现了近似均衡的调度，同一个服务可能会切换不同的线程间调度([One queue, many processors](https://tokio.rs/blog/2019-10-scheduler))。
+
+<div style="text-align: center;">
+  <img src="https://tokio.rs/img/2019-10-scheduler/thread_pool.png" alt="image">
+  <p>One queue, many processors</p>
+</div>
+
+`moon`只拥有线程消息队列，服务可以独占或者共享线程，独占线程的服务可以有更高的`响应能力`，并且不受其他服务的影响([Many processors, each with their own run queue](https://tokio.rs/blog/2019-10-scheduler))。对于游戏业务，往往会出现难以拆分的热点服务, 如大地图战斗场景，这种服务的处理能力往往就是游戏服务器的上限，独占线程能最大发挥这种服务的性能。而服务切换不同的线程间调度，往往会降低响应能力，影响处理性能。
+
+<div style="text-align: center;">
+  <img src="https://tokio.rs/img/2019-10-scheduler/sharded.png" alt="image">
+  <p>Many processors, each with their own run queue</p>
+</div>
 
 游戏服务器面临的主要问题包括进程间通信和逻辑模块之间的通信。在进程层面，需要处理与客户端、服务器集群、数据库和平台之间的远程过程调用。在逻辑层面，需要划分模块并确保它们之间的通信便利且高效，以利用多核CPU。`moon`通过抽象出三大基础设施解决了这个问题:
 
