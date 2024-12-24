@@ -202,7 +202,94 @@ pub unsafe extern "C-unwind" fn luaopen_rust_excel(state: *mut ffi::lua_State) -
 
 ## 编写异步库
 
-对于带异步调用的库，一般是和框架的事件循环相关,由于moon是基于Actor模型的，一切皆消息, 只需要把发送消息的[函数指针](https://github.com/sniper00/moon/blob/master/src/moon/main.cpp#L290), 传递给Rust就可以接入到moon的事件循环系统中。
+对于带异步调用的库，一般是和框架的事件循环相关,由于moon是基于Actor模型的，一切皆消息, 只需要把[发送消息的函数](https://github.com/sniper00/moon/blob/master/src/moon/main.cpp#L290), 导出给Rust就可以接入到moon的事件循环系统中。
+
+```cpp
+//导出函数
+extern "C" {
+void MOON_EXPORT
+send_message(uint8_t type, uint32_t receiver, int64_t session, const char* data, size_t len) {
+    auto svr = wk_server.lock();
+    if (nullptr == svr)
+        return;
+    moon::message msg(len);
+    msg.set_type(type);
+    msg.set_receiver(receiver);
+    msg.set_sessionid(session);
+    msg.write_data(std::string_view(data, len));
+    svr->send_message(std::move(msg));
+}
+}
+```
+
+rust中使用导出的函数
+
+```rs
+unsafe extern "C-unwind" {
+    unsafe fn send_message(type_: u8, receiver: u32, session: i64, data: *const i8, len: usize);
+}
+
+pub fn moon_send<T>(
+    protocol_type: u8,
+    owner: u32,
+    session: i64,
+    res: T,
+) {
+    if session == 0 {
+        return;
+    }
+    let ptr = Box::into_raw(Box::new(res));
+    let bytes = (ptr as isize).to_ne_bytes();
+
+    unsafe {
+        send_message(
+            protocol_type,
+            owner,
+            session,
+            bytes.as_ptr() as *const i8,
+            bytes.len(),
+        );
+    }
+}
+
+pub fn moon_send_string(
+    protocol_type: u8,
+    owner: u32,
+    session: i64,
+    data: String,
+) {
+    unsafe {
+        send_message(
+            protocol_type,
+            owner,
+            session,
+            data.as_ptr() as *const i8,
+            data.len(),
+        );
+    }
+}
+
+pub const PTYPE_ERROR: u8 = 4;
+pub const PTYPE_LOG: u8 = 13;
+
+pub const LOG_LEVEL_ERROR: u8 = 1;
+pub const LOG_LEVEL_WARN: u8 = 2;
+pub const LOG_LEVEL_INFO: u8 = 3;
+pub const LOG_LEVEL_DEBUG: u8 = 4;
+
+pub fn moon_log(owner: u32, log_level: u8, data: String) {
+    let message = format!("{}{}", log_level, data);
+    unsafe {
+        send_message(
+            PTYPE_LOG,
+            owner,
+            0,
+            message.as_ptr() as *const i8,
+            message.len(),
+        );
+    }
+}
+```
 
 > 注意: 带异步运行时的Rust扩展库不能随Lua虚拟机关闭而卸载,这里需要[修改Lua源码](https://github.com/sniper00/moon/commit/7d899ec54b5817cb6da8fd91f2e1643136fa4a5b), 取消`dlclose(lib)/FreeLibrary((HMODULE)lib)`.
 
@@ -219,7 +306,7 @@ use reqwest::{header::HeaderMap, Method, Response};
 use std::{error::Error, ffi::c_int, str::FromStr};
 use url::form_urlencoded::{self};
 
-use crate::{get_send_message_fn, moon_send, SendMessageFn, PTYPE_ERROR};
+use crate::{moon_send, moon_send_string, PTYPE_ERROR};
 
 struct HttpRequest {
     owner: u32,
@@ -245,7 +332,6 @@ fn version_to_string(version: &reqwest::Version) -> &str {
 
 async fn http_request(
     req: HttpRequest,
-    callback: SendMessageFn,
     protocol_type: u8,
 ) -> Result<(), Box<dyn Error>> {
     let http_client = &CONTEXT.get_http_client(req.timeout, &req.proxy);
@@ -257,7 +343,7 @@ async fn http_request(
         .send()
         .await?;
 
-    moon_send(protocol_type, req.owner, req.session, &callback, response);
+    moon_send(protocol_type, req.owner, req.session, response);
 
     Ok(())
 }
@@ -294,15 +380,6 @@ extern "C-unwind" fn lua_http_request(state: *mut ffi::lua_State) -> c_int {
 
     let protocol_type = laux::lua_get::<u8>(state, 2);
 
-    let callback = get_send_message_fn(state, 3);
-    if callback.is_none() {
-        laux::lua_push(state, false);
-        laux::lua_push(state, "Invalid send_message function pointer");
-        return 2;
-    }
-
-    let callback = callback.unwrap();
-
     let headers = match extract_headers(state, 1) {
         Ok(headers) => headers,
         Err(err) => {
@@ -329,14 +406,13 @@ extern "C-unwind" fn lua_http_request(state: *mut ffi::lua_State) -> c_int {
         runtime.spawn(async move {
             let session = req.session;
             let owner = req.owner;
-            if let Err(err) = http_request(req, callback, protocol_type).await {
+            if let Err(err) = http_request(req, protocol_type).await {
                 let err_string = err.to_string();
-                callback(
+                moon_send_string(
                     PTYPE_ERROR,
                     owner,
                     session,
-                    err_string.as_ptr() as *const i8,
-                    err_string.len(),
+                    err_string
                 );
             }
         });
@@ -347,6 +423,52 @@ extern "C-unwind" fn lua_http_request(state: *mut ffi::lua_State) -> c_int {
     }
 
     laux::lua_push(state, session);
+    1
+}
+
+extern "C-unwind" fn lua_http_form_urlencode(state: *mut ffi::lua_State) -> c_int {
+    laux::lua_checktype(state, 1, ffi::LUA_TTABLE);
+    laux::lua_pushnil(state);
+    let mut result = String::new();
+    while laux::lua_next(state, 1) {
+        if !result.is_empty() {
+            result.push('&');
+        }
+        let key = laux::to_string_unchecked(state, -2);
+        let value = laux::to_string_unchecked(state, -1);
+        result.push_str(
+            form_urlencoded::byte_serialize(key.as_bytes())
+                .collect::<String>()
+                .as_str(),
+        );
+        result.push('=');
+        result.push_str(
+            form_urlencoded::byte_serialize(value.as_bytes())
+                .collect::<String>()
+                .as_str(),
+        );
+        laux::lua_pop(state, 1);
+    }
+    laux::lua_push(state, result);
+    1
+}
+
+extern "C-unwind" fn lua_http_form_urldecode(state: *mut ffi::lua_State) -> c_int {
+    let query_string = laux::lua_get::<&str>(state, 1);
+
+    unsafe { ffi::lua_createtable(state, 0, 8) };
+
+    let decoded: Vec<(String, String)> = form_urlencoded::parse(query_string.as_bytes())
+        .into_owned()
+        .collect();
+
+    for pair in decoded {
+        laux::lua_push(state, pair.0);
+        laux::lua_push(state, pair.1);
+        unsafe {
+            ffi::lua_rawset(state, -3);
+        }
+    }
     1
 }
 
@@ -388,12 +510,14 @@ extern "C-unwind" fn decode(state: *mut ffi::lua_State) -> c_int {
 /// This function is unsafe because it dereferences a raw pointer `state`.
 /// The caller must ensure that `state` is a valid pointer to a `lua_State`
 /// and that it remains valid for the duration of the function call.
-#[no_mangle] //导出动态库标记
+#[no_mangle]
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub unsafe extern "C-unwind" fn luaopen_rust_httpc(state: *mut ffi::lua_State) -> c_int {
     let l = [
-        lreg!("request", lua_http_request), // 请求, rust处理完后会把Response对象发送给moon
-        lreg!("decode", decode), // moon用于lua层解码
+        lreg!("request", lua_http_request),
+        lreg!("form_urlencode", lua_http_form_urlencode),
+        lreg!("form_urldecode", lua_http_form_urldecode),
+        lreg!("decode", decode),
         lreg_null!(),
     ];
 
@@ -402,6 +526,7 @@ pub unsafe extern "C-unwind" fn luaopen_rust_httpc(state: *mut ffi::lua_State) -
 
     1
 }
+
 
 ```
 
@@ -526,5 +651,3 @@ end
 
 return client
 ```
-
-
