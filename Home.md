@@ -1,6 +1,14 @@
+---
+title: moon_game_server
+date: 2023-07-20 20:12:39
+tags: moon,game-server
+---
+
+
+
 ## 1. moon介绍
 
-`moon`是一个使用`Actor`模型实现的轻量级在线游戏服务器框架，遵循`Keep it simple, stupid`原则, 使用少量的核心代码实现了`Actor`的调度和`Lua`层`API`的封装。一个线程可以拥有1-N个`Lua Service`，它们使用消息队列进行通信。对于游戏服务器开发，`moon`提供了许多有用的功能：
+`moon`是一个使用`Actor`模型实现的轻量级在线游戏服务器框架，遵循`Keep it simple, stupid`原则, 使用少量的核心代码实现了`Actor`的调度和`Lua`层`API`的封装。一个线程可以拥有1-N个`Actor`，后续文章中用`服务`(`Lua Service`)来代表它。 它们使用消息队列进行通信。对于游戏服务器开发，`moon`提供了许多有用的功能：
 
 <!--more-->
 
@@ -48,47 +56,70 @@
   <p>Many processors, each with their own run queue</p>
 </div>
 
-游戏服务器面临的主要问题包括进程间通信和逻辑模块之间的通信。在进程层面，需要处理与客户端、服务器集群、数据库和平台之间的远程过程调用。在逻辑层面，需要划分模块并确保它们之间的通信便利且高效，以利用多核CPU。`moon`通过抽象出三大基础设施解决了这个问题:
+游戏服务器面临的主要问题包括进程间通信和逻辑模块之间的通信。在进程层面，需要处理与客户端、服务器集群、数据库和平台之间的远程过程调用。在逻辑层面，需要划分模块并确保它们之间的通信便利且高效，以利用多核CPU。`moon`通过抽象出三大基础设施来处理这些问题:
 
-- `Node`(节点) 表示一个`moon`进程, 它们通过`cluster.send` `cluster.call`进行通信
-- `Service`(服务) `Actor`的载体，是`Node`的子集, 它们通过`moon.send` `moon.call`进行通信
-- `Module`(模块) 表示服务中某个具体的逻辑模块，通常用一个Lua脚本文件表示
+- `Node`(节点) 表示一个`moon`进程, 它们通过进程间消息通信，对应API: `cluster.send` `cluster.call`.
+- `Service`(服务) `Actor`的载体，是`Node`的子集, 它们通过线程间消息进行通信, 对应API: `moon.send` `moon.call`.
+- `Module`(模块) 表示服务中某个具体的逻辑模块，通常用一个Lua脚本文件表示.
 
 这三大设施也是灵活搭建不同类型游戏的基础。这里有一个[DEMO](https://github.com/sniper00/MoonDemo)可以作为参考，你也可以基于它构建适合自己游戏类型的服务器。
 
 ## 2. 开发环境搭建
 
-### 2.1 安装vscode和[lua-language-server插件](https://marketplace.visualstudio.com/items?itemName=sumneko.lua)
+### 2.1 安装[vscode](https://code.visualstudio.com/)和[lua-language-server插件](https://marketplace.visualstudio.com/items?itemName=sumneko.lua)
 
 moon框架层API基本都有代码注解,推荐使用vscode获得代码提示能力
 
-### 2.2 获取moon源码
+### 2.2 快速开始
+
+[点击下载预编译版本](https://github.com/sniper00/moon-extensions/releases/tag/prebuilt), 
+这里提供了windows, linux, macos(arm版)下的预编译文件，用于学习使用，如不需要编译moon，可以直接跳到第3章节。
+
+### 2.3 根据源码编译moon
+
 ```shell
     git clone --recursive https://github.com/sniper00/moon.git
 ```
 
 moon源码目录
 
-- ```common```      框架公共源码目录
-- ```lualib-src```  lua C/CPP Module 源码目录
-- ```moon-src```    框架源码目录
-- ```third```       第三方库目录
-- ```example```     示例目录
-- ```test```        测试用例目录
-- ```lualib```      框架的lua层封装目录
-- ```service```     框架提供的常用服务
+```
+├── CHANGELOG.md
+├── LICENSE
+├── Makefile
+├── README.md
+├── Server.sln
+├── build
+├── build.bat
+├── build.sh
+├── clib            Lua扩展模块所在的目录
+├── example         示例目录
+├── lualib          框架的lua层封装目录
+├── premake5.lua
+├── service         框架提供的常用服务
+├── src             框架源码目录
+└── third           第三方库目录
+```
 
-### 2.3 在Ubuntu上搭建moon
+### 2.3.1 在Ubuntu上编译moon
 
 1. [安装支持C++17的GCC编译器](https://www.linuxcapable.com/how-to-install-gcc-compiler-on-ubuntu-linux/), GCC 9.3+版本即可
+
+```shell
+sudo apt update
+sudo apt install g++-14 gcc-14
+sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 90 --slave /usr/bin/g++ g++ /usr/bin/g++-14 --slave /usr/bin/gcov gcov /usr/bin/gcov-13
+gcc --version
+```
+
 2. 编译
 
 ```shell
     make config=release -j4
-    ./moon test/main_test.lua
+    ./moon example/test/main_test.lua
 ```
 
-### 2.4 在Centos上搭建moon
+### 2.3.2 在Centos上编译moon
 
 1. 安装GCC9.3
 
@@ -103,10 +134,10 @@ moon源码目录
 
 ```shell
     make config=release -j4
-    ./moon test/main_test.lua
+    ./moon example/test/main_test.lua
 ```
 
-### 2.5 在MacOS上搭建moon
+### 2.3.3 在MacOS上编译moon
 
 1. 更新最新系统
 2. 编译
@@ -114,10 +145,10 @@ moon源码目录
     brew install premake
     premake5 gmake --cc=clang
     make config=release -j4
-    ./moon test/main_test.lua
+    ./moon example/test/main_test.lua
 ```
 
-### 2.6 在Windows上搭建moon
+### 2.3.4 在Windows上编译moon
 
 1. 安装`VS2022 Community`, 并更新到最新，确保安装了windows c++开发组件 
 2. 双击`build.bat`编译
@@ -130,11 +161,13 @@ moon源码目录
     moon script.lua [args...]
 ```
 
-`script.lua`被称为**启动脚本**，同时它也是初始化第一个服务的脚本。第一个服务被称为`bootstrap`服务，它有一些特殊性，通常用来创建和管理其它`唯一服务`, 和控制节点进程的退出流程，将会在**服务**部分详细介绍。**注意: moon启动后会把工作目录切换到`script.lua`所在的路径**。
+`script.lua`被称为**启动脚本**，同时它也是初始化第一个服务的脚本。第一个服务被称为`bootstrap`服务，它有一些特殊性，通常用来创建和管理其它`唯一服务`, 和控制节点进程的退出流程，将会在**服务**部分详细介绍。
+
+**注意: moon启动后会把`工作目录`切换到`script.lua`所在的路径，方便后续加载脚本和配置文件**。
 
 ### 3.1 Node进程创建
 
-启动脚本可以分为`默认启动`和`带选项启动`, 为了先不引入过度复杂度, 这里暂时介绍`默认启动`的方式，`带选项启动`会在`节点间通信`部分详细介绍。`默认启动`方式创建一个节点, 把下面代码保存成文件`node.lua`, 放在moon可执行文件同级目录, 使用`moon node.lua a b c`运行.
+启动脚本可以分为`默认启动`和`配置初始化参数`, 这里先介绍`默认启动`的方式，`配置初始化参数`会在`节点间通信`部分详细介绍。如下示例就是按`默认启动`方式创建一个节点, 把下面代码保存成文件`node.lua`, 放在moon可执行文件同级目录, 使用`moon node.lua a b c`运行.
 
 ```lua
     local moon = require("moon")
@@ -252,12 +285,12 @@ moon.new_service(config)
 
 ### 4.1 bootstrap服务
 
-Actor模型中一切皆服务，`bootstrap`服务是Node启动时自动创建第一个服务，它有一些特点：
+`bootstrap`服务是Node启动时自动创建第一个服务，它有一些特点：
 - `bootstrap`服务会在`threadid=1`的线程中创建(可以用来监控当前`Node`的状态，**此时指定其它独占线的程服务时，尽量不要指定1号线程**)
 - `bootstrap`服务不是`唯一服务`, 方便编写工具脚本时自动退出进程
 - 通常用来创建和管理其它**唯一服务**, 和控制`Node`进程的退出流程。
 - 如果bootstrap服务退出了(初始化失败或者调用`moon.quit()`主动退出)，则`Node`进程也会退出。
-- 作为当前Node最后退出的服务, 可以初始化一些其它服务只读的状态，如加载 `lua-protobuf` 协议文件
+- 作为当前Node最后退出的服务, 可以用来保存一些全局共享的只读数据，如加载 `lua-protobuf` 协议文件
 
 ### 4.2 创建一个简单服务
 
@@ -292,14 +325,14 @@ moon.quit() --退出
 
 游戏服务器经常会有一些运行期常驻的服务，如 Gate, Center, WorldMap, DB proxy。这些服务拥有共同的特点：
 
-- 长时间运行，直到进程关闭
+- 长时间存活，直到进程关闭
 - 经常被其它服务访问
-- 是当前进程节点的重要组件，缺少它们就不能正常运行
+- 是当前节点的重要组件，缺少它们，一般在游戏逻辑上会产生异常行为
 - 它们之间有一定的依赖规则，需要制定启动和关闭顺序
 
 这些服务就可以用`唯一服务`来编写，moon中的唯一服务有如下特点
 
-- 唯一服务通常非常重要，如果启动失败，服务器就不应该继续运行。
+- 唯一服务通常非常重要，如果启动失败，所在的节点就不应该继续运行。
 - 名字唯一, 可以使用`moon.queryservice(name)`查询到服务ID, 方便被其他服务访问。
 - 使用者需要控制唯一服务的退出，方便在进程正常关闭时，制定多个唯一服务的退出顺序。如数据库连接服务应该最后退出。
 - 可以独占线程提高处理和响应能力。
@@ -318,16 +351,34 @@ moon.async(function()
 end)
 ```
 
-#### 4.3.2 唯一服务退出
+#### 4.3.2 查询唯一服务
+
+```lua
+local id = moon.queryservice("worldmap")
+assert(id>0, "queryservice worldmap failed")
+moon.send("lua", id, arg1, arg2, arg3, ...)
+```
+
+#### 4.3.3 唯一服务退出
 
 - 优雅退出
 
-注册一个消息处理，进程关闭时，bootstrap 服务向其它唯一服务，按逻辑顺序，发送消息。
+注册一个消息处理函数，进程关闭时，bootstrap 服务向其它唯一服务，按逻辑顺序，发送消息。
 
 ```lua
+--- 唯一服务
 function CMD.Shutdown()
+    -- 处理一些退出前的操作
     moon.quit()
+    return true
 end
+```
+
+```lua
+--- bootstrap 服务
+assert(moon.call(unqiue_service_id1, "Shutdown"))
+assert(moon.call(unqiue_service_id2, "Shutdown"))
+assert(moon.call(unqiue_service_id3, "Shutdown"))
 ```
 
 - 自动退出
@@ -347,18 +398,11 @@ end)
 moon.kill(id)
 ```
 
-#### 4.3.3 查询唯一服务
-
-```lua
-local id = moon.queryservice("worldmap")
-assert(id>0, "queryservice worldmap failed")
-moon.send("lua", id, arg1, arg2, arg3, ...)
-```
-
 ### 4.4 普通服务
 
-拆分是提高并发处理能力的关键手段，有些游戏服务是需要在运行时动态创建和删除的，他们多个实例之间通常没有关联，为了利用多核能力提高服务器负载，可以用普通服务表示。如副本场景，Moba游戏的房间。**普通服务不能使用`moon.queryservice`查询到服务ID**。它的创建和删除通常是与游戏逻辑相关的，需要使用者自己保存。
+拆分是提高并发处理能力的关键手段，有些游戏服务是需要在运行时动态创建和删除的，他们多个实例之间通常没有关联，为了利用多核能力提高服务器负载，可以用普通服务表示。如玩家个人数据和逻辑，副本场景，Moba游戏的房间。**普通服务不能使用`moon.queryservice`查询到服务ID**。它的创建和删除通常是与游戏逻辑相关的，需要使用者(通常是一个唯一服务器)自己保存。
 
+RoomManager服务：
 ```lua
 local roomid = 0
 local rooms = {} ---保存房间ID和服务ID的映射
@@ -384,6 +428,11 @@ moon.shutdown(function ()
 end)
 
 --然后在管理服务中给它发送消息，优雅的关闭
+function CMD.Shutdown()
+    -- 处理一些退出前的操作
+    moon.quit()
+    return true
+end
 ```
 
 ### 4.5 创建服务时可以传递传递额外的参数
@@ -417,10 +466,10 @@ print_r(conf) --打印上面传递的服务配置
 ```cpp
 class message
 {
-    int8_t type;
+    uint8_t type;
     uint32_t sender;
     uint32_t receiver;
-    int32_t sessionid;
+    int64_t session = 0;
     std::shared_ptr<buffer> data;
 }
 ```
@@ -442,7 +491,7 @@ class message
     moon.PTYPE_INTEGER = 12
 ```
 
-- - `PTYPE_LUA`类型的消息，采用了一种`lua`对象序列化的方式，常用于服务间通信。
+- - `PTYPE_LUA`类型的消息，采用了一种`lua`对象序列化的方式，最常用的消息类型。
 
 - `sender` 消息的发送者
 - - 对于`PTYPE_LUA`类型的消息`sender`表示发送者的服务ID
@@ -484,7 +533,7 @@ moon.register_protocol {
     PTYPE = moon.PTYPE_LUA,
     pack = moon.pack, --消息编码函数
     unpack = moon.unpack, --消息解码函数
-    dispatch = function() --消息处理函数, 逻辑层一般需要调用 moon.dispatch 自定义消息处理函数
+    dispatch = function() --消息处理函数, 如果要处理该类型的消息，逻辑层一般需要调用 moon.dispatch 自定义消息处理函数
         error("PTYPE_LUA dispatch not implemented")
     end
 }
@@ -543,34 +592,68 @@ end)
 
 ### 5.2 定义消息处理函数
 
+moon推荐使用命令模式(第一个参数表示函数名字)处理服务间的消息通信。每个服务可以注册多个消息处理函数来响应不同类型的消息。
+
+#### 5.2.1 基础用法
+
 ```lua
 ---设置指定协议类型的消息处理函数
----@param PTYPE string
----@param fn fun(sender:integer, session:integer, ...)
+---@param PTYPE string 协议类型
+---@param fn fun(sender:integer, session:integer, ...) 处理函数
 moon.dispatch(PTYPE, fn)
 ```
+
+#### 5.2.2 命令模式实现
 
 - 定义`PTYPE_LUA`消息类型的处理函数
 
 ```lua
 
+-- 定义命令处理表
 local command = {}
 
+-- 注册命令处理函数
 command.HELLO = function()
     return "world"
 end
 
+command.ADD = function(a, b)
+    return a + b
+end 
+
+command.ECHO = function(msg)
+    return msg
+end
+
+-- 注册消息分发器
 moon.dispatch("lua", function(sender, session, cmd, ...)
     local f = command[cmd]
     if f then
-        f(...)
+        local res = {xpcall(f, debug.traceback, ...)}
+        if res[1] then
+            moon.response("lua", sender, session, table.unpack(res,2))
+        else
+            error(string.format("Execute command %s failed: %s", cmd, res[2]))
+        end
     else
         error(string.format("Unknown command %s", tostring(cmd)))
     end
 end)
 
----其他服务
-print(moon.call("lua", id, "HELLO"))
+--- 其他服务调用注册的函数
+-- 异步调用
+moon.async(function()
+    -- 简单调用
+    local result = moon.call("lua", service_id, "HELLO")
+    print(result) -- 输出: world
+    
+    -- 带参数调用
+    local sum = moon.call("lua", service_id, "ADD", 1, 2) 
+    print(sum) -- 输出: 3
+    
+    -- 发送消息(不需要返回值)
+    moon.send("lua", service_id, "ECHO", "no response needed")
+end)
 ```
 
 ### 5.3 用于发送消息的API
@@ -612,7 +695,7 @@ print(moon.call("lua", id, "HELLO"))
 
 #### 5.3.4 `moon.response`响应`moon.call`调用
 ```lua
-    --- 用来响应moon.call的请求
+    --- 用来响应moon.call的请求, 如果sessionid==0,该调用不会产生任何影响
     ---@param PTYPE string @protocol type
     ---@param receiver integer @receiver service's id
     ---@param sessionid integer
@@ -621,65 +704,138 @@ print(moon.call("lua", id, "HELLO"))
 
 ### 5.4 消息的发送和接收
 
-#### 5.4.1 回调方式
+Moon提供两种消息通信模式：回调式和协程式。
 
-moon中服务间通信需要发送消息，这是个异步过程，通常是注册回调函数来处理逻辑，如：
+#### 5.4.1 回调式通信
+
+```ascii
+发送方                     接收方
+   |                        |
+   |------- send ADD -----> |
+   |                        |处理请求
+   |<-- send ADDRESULT ---- |返回结果
+   |处理结果                 |
+   |                        |
+```
+
+完整示例:
 
 ```lua
---发送方
---先注册处理结果回调
+-- filepath: sender.lua
+local moon = require("moon")
 local command = {}
 
+-- 注册回调处理
 command.ADDRESULT = function(sender, result)
-    print(result)
+    print("Got result:", result)
 end
 
---此处省略回调注册逻辑
+moon.dispatch("lua", function(sender, session, cmd, ...)
+    local f = command[cmd]
+    if f then
+        f(sender, ...)
+    end
+end)
 
---发送消息
-moon.send('lua', serviceid,"ADD",1,2)
+-- 发送计算请求
+moon.send('lua', service_id, "ADD", 1, 2)
 ```
 
 ```lua
---接收方
+-- filepath: receiver.lua
+local moon = require("moon")
 local command = {}
 
-command.ADD = function(sender, a,b)
-    --把结果返回给发送者
-    moon.send('lua', sender,'ADDRESULT', a+b)
+command.ADD = function(sender, a, b)
+    local result = a + b
+    -- 发送计算结果
+    moon.send('lua', sender, 'ADDRESULT', result)
 end
+
+moon.dispatch("lua", function(sender, session, cmd, ...)
+    local f = command[cmd]
+    if f then
+        f(sender, ...)
+    end
+end)
 ```
 
-#### 5.4.2 使用Lua协程取代回调函数
+#### 5.4.2 协程式通信
+
+```ascii
+发送方                      接收方
+   |                         |
+   |------ call ADD -------> |
+   |      挂起协程            |处理请求
+   |<---- response --------- |返回结果
+   |恢复协程                  | 
+   |                         |
+```
 
 `moon.call` 和 `moon.response` 组合
 - 发送者：生成一个唯一ID,创建一个协程，并保存ID-协程的映射。 发送消息，把协程ID同时发送给接收者，然后挂起协程。 
 - 接收者：收到消息处理完逻辑，把 处理结果 和收到的协程ID 返回给发送者。
 - 发送者：注册一个总的回调函数， 收到结果数据，根据协程ID唤醒协程。
 
+完整示例:
+
 ```lua
---发送方
---moon.async 实际上是创建一个协程
+-- filepath: sender.lua
+local moon = require("moon")
+
 moon.async(function()
-    --像另一个服务发送请求，并使用协程等待调用结果，不需要再注册回调函数
-    local result = moon.call('lua', serviceid,"ADD",1,2)
-    print(result)
+    local res, err = moon.call('lua', service_id, "ADD", 1, 2)
+    if res then
+        print("Result:", res)
+    else
+        print("Error:", err) 
+    end
 end)
 ```
 
 ```lua
---接收方
+-- filepath: receiver.lua
+local moon = require("moon")
 local command = {}
---sessionid 用于保存调用者的协程ID
-command.ADD = function(sender,sessionid,a,b)
-    --把结果返回给发送者
-    moon.response('lua',sender,sessionid,a+b)
+
+command.ADD = function(sender, session, a, b)
+    return a+b
 end
+
+moon.dispatch("lua", function(sender, session, cmd, ...)
+    local f = command[cmd]
+    if f then
+        local res = {xpcall(f, debug.traceback, ...)}
+        if res[1] then
+            moon.response("lua", sender, session, table.unpack(res,2))
+        else
+            moon.response("lua", sender, session, table.unpack(res)) -- 失败 返回false和错误信息
+        end
+    else
+        error(string.format("Unknown command %s", tostring(cmd)))
+    end
+end)
 ```
 
 ## 6 服务调度
 
 ### 6.1 Lua协程
+
+```ascii
+                            moon.async()
+                                 |
+                              创建协程
+                                 |
+                         执行函数直到yield点
+                    /                         \
+              阻塞等待                       继续执行
+              (moon.sleep, moon.call)         |
+                 |                          任务完成
+              被唤醒                           |
+                 |                            |
+                  \                           /
+                               协程结束
+```
 
 ```lua
 ---创建一个新的协程并立即开始执行, 带有`async`标记的函数都需要在`moon.async`中调用。如果 fn 函数没有调用 coroutine.yield, 则会同步执行。
@@ -906,15 +1062,21 @@ moon.async(fn, ...)
 if _G["__init__"] then
     local arg = ... --- command line args
     return {
-        thread = 16,
-        enable_stdout = true,
-        logfile = string.format("log/moon-%s-%s.log", arg[1], os.date("%Y-%m-%d-%H-%M-%S")),
-        loglevel = 'DEBUG',
-        path = table.concat({ --Define lua module search dir, all services use same lua search path
-            "./?.lua",
-            "./?/init.lua",
-            "../lualib/?.lua",
-            "../service/?.lua",
+        -- 基础配置
+        thread = 8,                -- 工作线程数
+        enable_stdout = true,      -- 启用标准输出
+        logfile = string.format("log/node-%s-%s.log", 
+            arg[1], 
+            os.date("%Y-%m-%d-%H-%M-%S")
+        ),
+        loglevel = "DEBUG",        -- 日志级别
+        
+        -- Lua搜索路径
+        path = table.concat({
+            "./?.lua",            -- 当前目录
+            "./?/init.lua",       -- 当前目录的init文件
+            "../lualib/?.lua",    -- moon库
+            "../service/?.lua",   -- moon服务
             -- Append your lua module search path
         }, ";")
     }
@@ -1101,7 +1263,7 @@ node2.lua
 ./moon node1.lua 1
 ```
 
-## 工具
+## 8. 工具
 
 ### Lua table schema validate
 
