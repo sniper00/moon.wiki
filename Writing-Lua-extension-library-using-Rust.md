@@ -227,6 +227,7 @@ send_message(uint8_t type, uint32_t receiver, int64_t session, const char* data,
 rust中使用导出的函数
 
 ```rs
+//Send rust object pointer
 pub fn moon_send<T>(protocol_type: u8, owner: u32, session: i64, res: T) {
     unsafe extern "C-unwind" {
         unsafe fn send_integer_message(type_: u8, receiver: u32, session: i64, val: isize);
@@ -488,14 +489,13 @@ local json = require "json"
 local c = require "rust.httpc"
 
 local protocol_type = 21
-local callback = _G['send_message'] -- 获取moon 发送消息的指针
 
-moon.register_protocol { -- 注册协议处理函数
+moon.register_protocol {
     name = "http",
     PTYPE = protocol_type,
     pack = function(...) return ... end,
-    unpack = function (sz, len)
-        return c.decode(sz, len) -- 把rust对象解析为lua table
+    unpack = function (val)
+        return c.decode(val) -- 'val' is rust object pointer
     end
 }
 
@@ -521,7 +521,7 @@ function client.get(url, opts)
     opts.session = moon.next_sequence()
     opts.url = url
     opts.method = "GET"
-    return moon.wait(c.request(opts, protocol_type, callback))
+    return moon.wait(c.request(opts, protocol_type))
 end
 
 local json_content_type = { ["Content-Type"] = "application/json" }
@@ -546,7 +546,7 @@ function client.post_json(url, data, opts)
     opts.method = "POST"
     opts.body = json.encode(data)
 
-    local res = moon.wait(c.request(opts, protocol_type, callback))
+    local res = moon.wait(c.request(opts, protocol_type))
 
     if res.status_code == 200 then
         res.body = tojson(res)
@@ -565,7 +565,7 @@ function client.post(url, data, opts)
     opts.url = url
     opts.body = data
     opts.method = "POST"
-    return moon.wait(c.request(opts, protocol_type, callback))
+    return moon.wait(c.request(opts, protocol_type))
 end
 
 local form_headers = { ["Content-Type"] = "application/x-www-form-urlencoded" }
@@ -595,7 +595,7 @@ function client.post_form(url, data, opts)
     opts.method = "POST"
     opts.body = c.form_urlencode(opts.body)
 
-    return moon.wait(c.request(opts, protocol_type, callback))
+    return moon.wait(c.request(opts, protocol_type))
 end
 
 return client
