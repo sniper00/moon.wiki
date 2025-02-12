@@ -1,5 +1,7 @@
 # 介绍
 
+参考代码: https://github.com/sniper00/moon-extensions/tree/main/rust
+
 Rust有完善的包管理机制，借助Rust可以极大丰富Lua扩展库，如依赖`tokio`的`https client`,`sqlx` 等网络相关的库。使用Rust编写Lua扩展库也是比较容易的, 因为Rust本身提供编写动态库给C/Cpp调用。
 
 编写Lua扩展库需要依赖[lib-lua-sys](https://github.com/sniper00/moon-extensions/tree/main/rust/crates/libs/lib-lua-sys), 这里参考了[mlua-sys](https://github.com/mlua-rs/mlua/tree/main/mlua-sys)(Low level (FFI) bindings to Lua 5.4/5.3/5.2/5.1 (including LuaJIT) and Roblox Luau)。
@@ -225,39 +227,26 @@ send_message(uint8_t type, uint32_t receiver, int64_t session, const char* data,
 rust中使用导出的函数
 
 ```rs
-unsafe extern "C-unwind" {
-    unsafe fn send_message(type_: u8, receiver: u32, session: i64, data: *const i8, len: usize);
-}
+pub fn moon_send<T>(protocol_type: u8, owner: u32, session: i64, res: T) {
+    unsafe extern "C-unwind" {
+        unsafe fn send_integer_message(type_: u8, receiver: u32, session: i64, val: isize);
+    }
 
-pub fn moon_send<T>(
-    protocol_type: u8,
-    owner: u32,
-    session: i64,
-    res: T,
-) {
     if session == 0 {
         return;
     }
     let ptr = Box::into_raw(Box::new(res));
-    let bytes = (ptr as isize).to_ne_bytes();
 
     unsafe {
-        send_message(
-            protocol_type,
-            owner,
-            session,
-            bytes.as_ptr() as *const i8,
-            bytes.len(),
-        );
+        send_integer_message(protocol_type, owner, session, ptr as isize);
     }
 }
 
-pub fn moon_send_string(
-    protocol_type: u8,
-    owner: u32,
-    session: i64,
-    data: String,
-) {
+pub fn moon_send_bytes(protocol_type: u8, owner: u32, session: i64, data: &[u8]) {
+    unsafe extern "C-unwind" {
+        unsafe fn send_message(type_: u8, receiver: u32, session: i64, data: *const i8, len: usize);
+    }
+
     unsafe {
         send_message(
             protocol_type,
@@ -269,26 +258,6 @@ pub fn moon_send_string(
     }
 }
 
-pub const PTYPE_ERROR: u8 = 4;
-pub const PTYPE_LOG: u8 = 13;
-
-pub const LOG_LEVEL_ERROR: u8 = 1;
-pub const LOG_LEVEL_WARN: u8 = 2;
-pub const LOG_LEVEL_INFO: u8 = 3;
-pub const LOG_LEVEL_DEBUG: u8 = 4;
-
-pub fn moon_log(owner: u32, log_level: u8, data: String) {
-    let message = format!("{}{}", log_level, data);
-    unsafe {
-        send_message(
-            PTYPE_LOG,
-            owner,
-            0,
-            message.as_ptr() as *const i8,
-            message.len(),
-        );
-    }
-}
 ```
 
 > 注意: 带异步运行时的Rust扩展库不能随Lua虚拟机关闭而卸载,这里需要[修改Lua源码](https://github.com/sniper00/moon/commit/7d899ec54b5817cb6da8fd91f2e1643136fa4a5b), 取消`dlclose(lib)/FreeLibrary((HMODULE)lib)`.
@@ -300,13 +269,14 @@ use lib_core::context::CONTEXT;
 use lib_lua::{
     self, cstr,
     ffi::{self, luaL_Reg},
-    laux, lreg, lreg_null, lua_rawsetfield,
+    laux::{self},
+    lreg, lreg_null, luaL_newlib, lua_rawsetfield,
 };
 use reqwest::{header::HeaderMap, Method, Response};
 use std::{error::Error, ffi::c_int, str::FromStr};
 use url::form_urlencoded::{self};
 
-use crate::{moon_send, moon_send_string, PTYPE_ERROR};
+use crate::{moon_send, moon_send_bytes, PTYPE_ERROR};
 
 struct HttpRequest {
     owner: u32,
@@ -330,10 +300,7 @@ fn version_to_string(version: &reqwest::Version) -> &str {
     }
 }
 
-async fn http_request(
-    req: HttpRequest,
-    protocol_type: u8,
-) -> Result<(), Box<dyn Error>> {
+async fn http_request(req: HttpRequest, protocol_type: u8) -> Result<(), Box<dyn Error>> {
     let http_client = &CONTEXT.get_http_client(req.timeout, &req.proxy);
 
     let response = http_client
@@ -402,25 +369,14 @@ extern "C-unwind" fn lua_http_request(state: *mut ffi::lua_State) -> c_int {
         proxy: laux::opt_field(state, 1, "proxy").unwrap_or_default(),
     };
 
-    if let Some(runtime) = CONTEXT.get_tokio_runtime().as_ref() {
-        runtime.spawn(async move {
-            let session = req.session;
-            let owner = req.owner;
-            if let Err(err) = http_request(req, protocol_type).await {
-                let err_string = err.to_string();
-                moon_send_string(
-                    PTYPE_ERROR,
-                    owner,
-                    session,
-                    err_string
-                );
-            }
-        });
-    } else {
-        laux::lua_push(state, false);
-        laux::lua_push(state, "No tokio runtime");
-        return 2;
-    }
+    CONTEXT.tokio_runtime.spawn(async move {
+        let session = req.session;
+        let owner = req.owner;
+        if let Err(err) = http_request(req, protocol_type).await {
+            let err_string = err.to_string();
+            moon_send_bytes(PTYPE_ERROR, owner, session, err_string.as_bytes());
+        }
+    });
 
     laux::lua_push(state, session);
     1
@@ -473,8 +429,8 @@ extern "C-unwind" fn lua_http_form_urldecode(state: *mut ffi::lua_State) -> c_in
 }
 
 extern "C-unwind" fn decode(state: *mut ffi::lua_State) -> c_int {
-    let bytes = laux::lua_from_raw_parts(state, 1);
-    let p_as_isize = isize::from_ne_bytes(bytes.try_into().expect("slice with incorrect length"));
+    laux::luaL_checkstack(state, 4, std::ptr::null());
+    let p_as_isize: isize = laux::lua_get(state, 1);
     let response = unsafe { Box::from_raw(p_as_isize as *mut Response) };
 
     unsafe {
@@ -505,14 +461,9 @@ extern "C-unwind" fn decode(state: *mut ffi::lua_State) -> c_int {
     1
 }
 
-/// # Safety
-///
-/// This function is unsafe because it dereferences a raw pointer `state`.
-/// The caller must ensure that `state` is a valid pointer to a `lua_State`
-/// and that it remains valid for the duration of the function call.
 #[no_mangle]
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
-pub unsafe extern "C-unwind" fn luaopen_rust_httpc(state: *mut ffi::lua_State) -> c_int {
+pub extern "C-unwind" fn luaopen_rust_httpc(state: *mut ffi::lua_State) -> c_int {
     let l = [
         lreg!("request", lua_http_request),
         lreg!("form_urlencode", lua_http_form_urlencode),
@@ -521,12 +472,10 @@ pub unsafe extern "C-unwind" fn luaopen_rust_httpc(state: *mut ffi::lua_State) -
         lreg_null!(),
     ];
 
-    ffi::lua_createtable(state, 0, l.len() as c_int);
-    ffi::luaL_setfuncs(state, l.as_ptr(), 0);
+    luaL_newlib!(state, l);
 
     1
 }
-
 
 ```
 
