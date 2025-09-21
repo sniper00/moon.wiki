@@ -1,4 +1,4 @@
-## Http
+# Http
 
 现在游戏开发经常需要对接一些SDK,它们大多使用Http协议交互, Moon提供了简单的支持。
 
@@ -74,9 +74,50 @@ http_server.static("/www")
 
 ## Https
 
-Moon没有直接提供Https支持，建议使用Nginx代理，Nginx更加简单，专业和高效。
+- Https-Server 建议使用Nginx反向代理
+- Https-Client 可以使用rust扩展库 https://github.com/sniper00/lrust?tab=readme-ov-file#2-https-client
 
-### HttpClient `http`转`https`正向代理配置
+### HttpServer `https`转`http`反向代理
+
+新建文件 `https_reverse_proxy.conf` 保存到 `/etc/nginx/conf.d/` 目录下
+
+注意:证书需要自己生成
+
+```conf
+ server {
+       listen       443 ssl http2;
+       listen       [::]:443 ssl http2;
+       server_name  xxxx.com;
+       root         /usr/share/nginx/html;
+    
+       ssl_certificate "/usr/local/nginx/conf/some_certificate.crt";
+       ssl_certificate_key "/usr/local/nginx/conf/some_certificate.key";
+       ssl_session_cache shared:SSL:1m;
+       ssl_session_timeout  10m;
+       ssl_ciphers HIGH:!aNULL:!MD5;
+       ssl_prefer_server_ciphers on;
+
+       error_page 404 /404.html;
+           location = /40x.html {
+       }
+
+       error_page 500 502 503 504 /50x.html;
+           location = /50x.html {
+       }
+
+       location / {
+           proxy_pass http://127.0.0.1:8001/;
+       }
+   }
+```
+
+这样通过访问443端口就是相当于访问http_server的8001端口
+
+```lua
+    http_server.listen("127.0.0.1", 8001)
+```
+
+### (已废弃-建议使用rust扩展库)HttpClient `http`转`https`正向代理配置
 
 新建 `https_forward_proxy.conf` 保存到 `/etc/nginx/conf.d/` 目录下
 
@@ -132,44 +173,4 @@ local function GoogleTokenVerify(token, userId)
 
     return 0
 end
-```
-
-### HttpServer `https`转`http`反向代理
-
-新建文件 `https_reverse_proxy.conf` 保存到 `/etc/nginx/conf.d/` 目录下
-
-注意:证书需要自己生成
-
-```conf
- server {
-       listen       443 ssl http2;
-       listen       [::]:443 ssl http2;
-       server_name  xxxx.com;
-       root         /usr/share/nginx/html;
-    
-       ssl_certificate "/usr/local/nginx/conf/some_certificate.crt";
-       ssl_certificate_key "/usr/local/nginx/conf/some_certificate.key";
-       ssl_session_cache shared:SSL:1m;
-       ssl_session_timeout  10m;
-       ssl_ciphers HIGH:!aNULL:!MD5;
-       ssl_prefer_server_ciphers on;
-
-       error_page 404 /404.html;
-           location = /40x.html {
-       }
-
-       error_page 500 502 503 504 /50x.html;
-           location = /50x.html {
-       }
-
-       location / {
-           proxy_pass http://127.0.0.1:8001/;
-       }
-   }
-```
-
-这样通过访问443端口就是相当于访问http_server的8001端口
-
-```lua
-    http_server.listen("127.0.0.1", 8001)
 ```
