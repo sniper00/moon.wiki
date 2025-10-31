@@ -1,16 +1,96 @@
 # 介绍
 
-参考代码: https://github.com/sniper00/moon-extensions/tree/main/rust
+支持采用C/C++,Rust编写moon扩展库.
+
+## 添加动态扩展库
+
+#### 方式1. 使用Git管理的扩展库
+
+- 在moon根目录执行
+
+```shell
+# Add extension library: premake5 add --package=<git repository>
+premake5 add --package=https://github.com/sniper00/lrust.git
+```
+
+#### 方式2. C/C++编写扩展库
+
+- 在moon根目录执行
+
+```shell
+mkdir -p ext/lexample
+cd ext/lexample
+```
+
+- 添加源码文件和编译脚本，目录结构如下
+
+```shell
+├── lexample
+│   ├── lexample.cpp
+│   ├── premake5.lua
+│   └── README.md
+```
+
+- 使用标准的Lua C 扩展库编写你的代码
+- 编写 premake5.lua 编译脚本,内容如下：
+
+```lua
+---@diagnostic disable: undefined-global
+
+add_lua_module("./", "replace-your-library-name", {
+    all = function ()
+        language "C++" 
+    end
+}, true) -- true means build as shared library
+```
+
+> 注意：替换你的扩展库名字，这个名字将会作为动态库的文件名
+
+### 编译
+
+在moon根目录执行
+
+```shell
+premake5 build --release
+```
+
+> 编译好的扩展库会自动拷贝到 `clib` 文件夹下，方便`moon`引入, 使用方式和常规lua扩展库一样，直接`require`即可
+
+## 添加静态扩展库
+
+**lua模块静态链接到主程序中**
+
+1. 模块源码文件放在`src/lualib-src`文件夹中
+
+2. 修改`src/moon/main.cpp`，添加代码
+
+```cpp
+void open_custom_libs(lua_State* L)
+{
+    /*其它已经加载的模块*/
+    REGISTER_CUSTOM_LIBRARY("模块名", luaopen_模块名);
+}
+```
+
+3. 编译
+
+```shell
+premake5 build --release
+```
+
+## 使用Rust编写扩展库
+
+参考代码: https://github.com/sniper00/lrust
 
 Rust有完善的包管理机制，借助Rust可以极大丰富Lua扩展库，如依赖`tokio`的`https client`,`sqlx` 等网络相关的库。使用Rust编写Lua扩展库也是比较容易的, 因为Rust本身提供编写动态库给C/Cpp调用。
 
-编写Lua扩展库需要依赖[lib-lua-sys](https://github.com/sniper00/moon-extensions/tree/main/rust/crates/libs/lib-lua-sys), 这里参考了[mlua-sys](https://github.com/mlua-rs/mlua/tree/main/mlua-sys)(Low level (FFI) bindings to Lua 5.4/5.3/5.2/5.1 (including LuaJIT) and Roblox Luau)。
-Rust mlua库本身是支持编写lua扩展库的, 但它比较复杂，并且使用起来没有 lua api灵活，所以这里只使用它的 ffi bingding部分。同时[lib-lua-sys](https://github.com/sniper00/moon-extensions/tree/main/rust/crates/libs/lib-lua-sys)也做了一些改动, mlua默认是静态link的lua库, 由于要给moon编写扩展库[lib-lua-sys](https://github.com/sniper00/moon-extensions/tree/main/rust/crates/libs/lib-lua-sys)是动态link lua库的。
+编写Lua扩展库需要依赖[lib-lua-sys](https://github.com/sniper00/lrust/tree/main/crates/libs/lib-lua-sys), 这里参考了[mlua-sys](https://github.com/mlua-rs/mlua/tree/main/mlua-sys)(Low level (FFI) bindings to Lua 5.4/5.3/5.2/5.1 (including LuaJIT) and Roblox Luau)。
+Rust mlua库本身是支持编写lua扩展库的, 但它比较复杂，并且使用起来没有 lua api灵活，所以这里只使用它的 ffi bingding部分。同时[lib-lua-sys](https://github.com/sniper00/lrust/tree/main/crates/libs/lib-lua-sys)也做了一些改动, mlua默认是静态link的lua库, 由于要给moon编写扩展库[lib-lua-sys](https://github.com/sniper00/lrust/tree/main/crates/libs/lib-lua-sys)是动态link lua库的。
   
 
-## 编写基础库
+### 编写基础库
 
-新建Rust项目, 手动添加[lib-lua-sys](https://github.com/sniper00/moon-extensions/tree/main/rust/crates/libs/lib-lua-sys)。具体Rust包管理机制请参考Rust相关文档，这里不再详细描述。
+新建Rust项目, 手动添加[lib-lua-sys](https://github.com/sniper00/lrust/tree/main/crates/libs/lib-lua-sys)。具体Rust包管理机制请参考Rust相关文档，这里不再详细描述。
 
 ```toml
 [dependencies]
@@ -202,7 +282,7 @@ pub unsafe extern "C-unwind" fn luaopen_rust_excel(state: *mut ffi::lua_State) -
 }
 ```
 
-## 编写异步库
+### 编写异步库
 
 对于带异步调用的库，一般是和框架的事件循环相关,由于moon是基于Actor模型的，一切皆消息, 只需要把[发送消息的函数](https://github.com/sniper00/moon/blob/master/src/moon/main.cpp#L290), 导出给Rust就可以接入到moon的事件循环系统中。
 

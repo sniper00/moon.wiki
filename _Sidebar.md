@@ -12,6 +12,5 @@
  - [HotFix](https://github.com/sniper00/moon/wiki/HotFix)
  - [Tools](https://github.com/sniper00/moon/wiki/Tools)
 # 进阶
- - [C/CPP Lua Module](https://github.com/sniper00/moon/wiki/%E5%A6%82%E4%BD%95%E6%B7%BB%E5%8A%A0%E8%87%AA%E5%AE%9A%E4%B9%89CPP-Lua%E6%A8%A1%E5%9D%97)
+ - [Moon-Extension-Library](https://github.com/sniper00/moon/wiki/Moon-Extension-Library)
  - [Correct-Use-Lua-C-API-In-Cpp](https://github.com/sniper00/moon/wiki/Correct-Use-Lua-C-API-In-Cpp)
- - [Writing-Lua-extension-library-using-Rust](https://github.com/sniper00/moon/wiki/Writing-Lua-extension-library-using-Rust)
