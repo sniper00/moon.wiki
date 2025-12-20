@@ -22,13 +22,13 @@ moon 使用lua作为脚本，天然是支持热更的，但由于其灵活性，
 ```lua
 local moon = require("moon")
 
---- upvalue 用换采用最初的版本
+--- 非函数类upvalue会保留为最初的版本
 local a = 100
 local b = 200
 
 local switch = {}
 
--- table类型的upvalue, 要求table的value都是function类型(__index除外)，会被替换成新版本
+-- table类型的upvalue, 要求table的value都是function类型(__index除外)，function会被替换成新版本
 switch[1] = function()
     moon.warn("f1", b)
 end
